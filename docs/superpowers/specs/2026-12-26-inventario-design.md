@@ -22,6 +22,7 @@
 
 ## Límites
 
+- Una prenda eliminada se puede recuperar mientras se ve el aviso (8 segundos). Las fotos se borran recién después; si la app se cierra antes, quedan archivos sueltos en el almacenamiento.
 - Donar solo una parte se hace desde la ropa chica del Resumen; en la ficha, el estado vale para todas las unidades. Al separar, las fotos se copian para que cada prenda borre las suyas.
 - Sin conexión no se puede guardar; avisa y conserva la ficha abierta.
 - Si las dos personas editan la misma ficha a la vez, queda la última. Los botones + y − sí suman bien.

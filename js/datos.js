@@ -16,7 +16,7 @@ const peso=(t,a)=>EX.includes(t)?0:Math.max(0,{bodyC:1,bodyL:2,ent:3,pan:2,sho:1
 
 // Fila de la base <-> prenda que usan el dibujo y las reglas
 function deFila(r){const t=TIPOS[r.tipo][2],c=r.calce||{},claro=parseInt(r.color_hex.slice(1),16)>0xb0b0b0;
- return{id:r.id,n:limpio(r.nombre),tipo:r.tipo,cat:TIPOS[r.tipo][1],t,s:r.talle,q:r.cantidad,f:r.tela.toLowerCase(),tela:r.tela,oc:r.ocasiones,ab:r.abrigo,e:r.estado,col:r.color,c:r.color_hex,p:r.estampado,d:claro?'#4d79b5':'#fff',lu:r.lugar,no:r.notas,foto:r.foto,original:r.original,mascara:r.mascara,recorte:r.recorte,dibujo:r.dibujo,db:c.db||null,w:peso(t,r.abrigo),r:c.r||1,bx:c.bx||null,k:c.k||100,y:c.y||0,o:c.o??/^rem/.test(r.tipo),rot:c.rot||0,pts:c.pts||null,queda:c.queda||null}}
+ return{id:r.id,n:limpio(r.nombre),tipo:r.tipo,cat:TIPOS[r.tipo][1],t,s:r.talle,q:r.cantidad,f:r.tela.toLowerCase(),tela:r.tela,oc:r.ocasiones,ab:r.abrigo,e:r.estado,col:r.color,c:r.color_hex,p:r.estampado,d:claro?'#4d79b5':'#fff',cr:r.creado,lu:r.lugar,no:r.notas,foto:r.foto,original:r.original,mascara:r.mascara,recorte:r.recorte,dibujo:r.dibujo,db:c.db||null,w:peso(t,r.abrigo),r:c.r||1,bx:c.bx||null,k:c.k||100,y:c.y||0,o:c.o??/^rem/.test(r.tipo),rot:c.rot||0,pts:c.pts||null,queda:c.queda||null}}
 const aFila=g=>({nombre:limpio(g.n).slice(0,60)||TIPOS[g.tipo][0],tipo:g.tipo,talle:g.s,cantidad:g.q,tela:g.tela,ocasiones:g.oc,abrigo:g.ab,estado:g.e,color:g.col,color_hex:g.c,estampado:g.p,lugar:g.lu,notas:g.no,foto:g.foto||null,original:g.original||null,mascara:g.mascara||null,recorte:g.recorte||null,dibujo:g.dibujo||null,calce:{db:g.dibujo?g.db:null,r:g.r,bx:g.bx,k:g.k,y:g.y,o:g.o,rot:g.rot,pts:g.pts,queda:g.queda||null}});
 
 // Fotos: cada archivo tiene nombre único, así que se baja una vez y queda en el teléfono
@@ -39,12 +39,15 @@ async function guardarPrenda(g,nuevas={}){const k=Object.keys(nuevas).filter(x=>
   const q=g.id?sb.from('prendas').update(aFila(g)).eq('id',g.id):sb.from('prendas').insert(aFila(g)),d=deFila(await ok(q.select().single()));
   for(const[k,v]of VER)if(d[k])d[v]=await verFoto(d[k]).catch(()=>null);const i=D.findIndex(x=>x.id===d.id);turno++;i<0?D.unshift(d):D[i]=d;tirar(viejas);return d}
  catch(e){tirar(sub);throw e}}
-async function borrarPrenda(g){await ok(sb.from('prendas').delete().eq('id',g.id));turno++;D=D.filter(x=>x.id!==g.id);tirar([g.foto,g.original,g.mascara,g.recorte,g.dibujo])}
+// Los archivos se borran aparte, cuando ya no se puede deshacer
+async function borrarPrenda(g){await ok(sb.from('prendas').delete().eq('id',g.id));turno++;D=D.filter(x=>x.id!==g.id)}
+const tirarFotos=g=>tirar([g.foto,g.original,g.mascara,g.recorte,g.dibujo]);
+async function recuperarPrenda(g,i){await ok(sb.from('prendas').insert({...aFila(g),id:g.id,creado:g.cr}));turno++;if(!D.some(x=>x.id===g.id))D.splice(i,0,g)}
 async function cambiar(g,c){await ok(sb.from('prendas').update(c).eq('id',g.id));if(c.estado)g.e=c.estado}
 async function marcarQueda(g,hasta){await cambiar(g,{calce:aFila({...g,queda:hasta}).calce});g.queda=hasta}
 // Pasa n unidades a otro estado en una prenda aparte. Las fotos se copian: cada prenda borra las suyas
 async function separar(g,n,e){const a={};await Promise.all(['foto','original','mascara','recorte','dibujo'].filter(k=>g[k]).map(async k=>{a[k]=await archivo(g[k])}));
- const d=await guardarPrenda({...g,id:null,foto:null,original:null,mascara:null,recorte:null,dibujo:null,q:n,e},a);try{await sumar(g,-n)}catch(x){await borrarPrenda(d).catch(()=>{});throw x}return d}
+ const d=await guardarPrenda({...g,id:null,foto:null,original:null,mascara:null,recorte:null,dibujo:null,q:n,e},a);try{await sumar(g,-n)}catch(x){await borrarPrenda(d).then(()=>tirarFotos(d)).catch(()=>{});throw x}return d}
 const sumar=async(g,d)=>{g.q=await ok(sb.rpc('sumar',{prenda:g.id,delta:d}))};
 async function guardarOutfit(w){const r=await ok(sb.from('outfits').insert({prendas:w}).select('id,prendas').single());looks.push({id:r.id,w:r.prendas})}
 async function borrarOutfit(id){await ok(sb.from('outfits').delete().eq('id',id));looks=looks.filter(l=>l.id!==id)}

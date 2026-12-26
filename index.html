@@ -3,7 +3,7 @@
 <meta name="description" content="Inventario de ropa de bebé: talles, cantidades, ocasión de uso y un vestidor para armar outfits.">
 <meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2f1539">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png"><meta name="apple-mobile-web-app-title" content="Inventario">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="css/app.css?v=83cf6ef0"></head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="css/app.css?v=cd2beb17"></head><body>
 <div id="carga"><p id="cargat">Cargando…</p><button id="cargar2" hidden>Volver a cargar</button></div>
 <script>
 // Si algo no arranca (archivos viejos guardados por el navegador, mala conexión), renueva los archivos una vez y, si sigue igual, avisa
@@ -28,13 +28,13 @@ q('cargar2').onclick=renovar;addEventListener('error',e=>{if(e.target.tagName!==
 <div class="two" id="talles" hidden><div><h2 id="ta"></h2><p class="mut">En uso y guardado. Tocá una fila para ver el detalle.</p><div id="na"></div></div><div><h2 id="tp"></h2><p class="mut">Para ir comprando o pidiendo de regalo.</p><div id="np"></div></div></div>
 <div id="chicas" hidden><h2>Quizás ya le quedan chicas</h2><p class="mut">Son de un talle menor a la edad del bebé.</p><div class="small" id="lch"></div></div></section>
 <section id="s-inventario" hidden><div class="head"><h1>Inventario</h1><button class="go" data-new>Agregar</button></div>
-<div class="tools"><input type="search" id="fq" placeholder="Buscar" aria-label="Buscar por nombre, color, tela o lugar"><button class="sec" id="masf" aria-expanded="false">Filtros</button><select id="fc" aria-label="Categoría"></select><select id="ft" aria-label="Talle"></select><select id="fo" aria-label="Ocasión"></select><select id="fe" aria-label="Estado"></select></div>
+<div class="tools"><input type="search" id="fq" placeholder="Buscar" aria-label="Buscar por nombre, talle, color, tela o lugar"><button class="sec" id="masf" aria-expanded="false">Filtros</button><select id="fc" aria-label="Categoría"></select><select id="ft" aria-label="Talle"></select><select id="fo" aria-label="Ocasión"></select><select id="fe" aria-label="Estado"></select></div>
 <div id="activos" hidden><div id="chips"></div><button id="clr">Limpiar filtros</button></div>
 <div class="bar"><span id="cnt" role="status"></span><label for="ford"><span>Ordenar</span><select id="ford" aria-label="Ordenar"></select></label></div>
 <div class="r th" id="th"><span></span><span>Prenda</span><span>Talle</span><span>Tela</span><span>Ocasión</span><span>Estado</span><span>Cantidad</span></div><div id="list"></div></section>
 <section id="s-vestidor" hidden><div id="stage"><svg id="scene" viewBox="0 0 400 520" role="img" aria-label="Bebé con la ropa elegida"></svg><div class="izq"><div id="msg" role="status"></div><select id="socc" aria-label="Ocasión"></select></div>
 <div class="side"><button id="clima" aria-label="Clima en CABA. Actualizar"><output id="tv"></output><span id="cl">CABA</span></button></div><div class="acc"><button id="undo">Deshacer</button><button id="clear">Quitar todo</button><button id="dlook" hidden>Borrar outfit</button></div></div>
-<div id="drawer"><div id="tabs" role="tablist"></div><div id="items"></div><div id="acts"><button id="rnd">Sorprendeme</button><button id="sug" class="go">Sugerencias</button><button id="save">Guardar</button></div><p id="note">Clima: <a href="https://open-meteo.com/">Open-Meteo</a></p></div></section>
+<div id="drawer"><div id="tabs" role="tablist" aria-label="Tipo de prenda"></div><div id="items" role="tabpanel" aria-label="Prendas"></div><div id="acts"><button id="rnd">Sorprendeme</button><button id="sug" class="go">Sugerencias</button><button id="save">Guardar</button></div><p id="note">Clima: <a href="https://open-meteo.com/">Open-Meteo</a></p></div></section>
 </main></div>
 <div id="ghost"></div><div id="toast" role="status" popover="manual"></div><input id="file" type="file" accept="image/*" tabindex="-1" aria-label="Foto">
 <dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate><div class="tit"><h2 id="dt" tabindex="-1" autofocus></h2><button type="button" id="fno" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p id="dp" role="status"></p>
@@ -69,4 +69,4 @@ q('cargar2').onclick=renovar;addEventListener('error',e=>{if(e.target.tagName!==
 <dialog id="sdlg" aria-labelledby="sh"><h2 id="sh" tabindex="-1" autofocus>Sugerencias de hoy</h2><div id="occ" class="ch"></div><p id="sl"></p>
 <label for="stemp" class="man"><span id="stl"></span><input id="stemp" type="range" min="2" max="36"></label><label for="swind" class="man chk"><input id="swind" type="checkbox">Hay viento</label>
 <div id="out"></div><p class="mut">Son reglas orientativas. Tocale el pecho o la nuca: si está transpirado o muy caliente, sacale una capa.</p><div class="end"><button class="sec" id="sno">Cerrar</button><button id="smore" class="go">Otras ideas</button></div></dialog>
-<script src="lib/supabase.js?v=41d8bb73"></script><script src="js/dibujo.js?v=25d4b676"></script><script src="js/datos.js?v=97f59a56"></script><script src="js/foto.js?v=a450483f"></script><script src="js/vestidor.js?v=003a6352"></script><script src="js/inventario.js?v=68198540"></script></body></html>
+<script src="lib/supabase.js?v=41d8bb73"></script><script src="js/dibujo.js?v=25d4b676"></script><script src="js/datos.js?v=fd82815e"></script><script src="js/foto.js?v=a450483f"></script><script src="js/vestidor.js?v=4c196c5c"></script><script src="js/inventario.js?v=5f070379"></script></body></html>
