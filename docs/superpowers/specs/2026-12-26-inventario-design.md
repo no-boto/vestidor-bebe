@@ -1,0 +1,27 @@
+# Inventario de ropa de bebé: diseño
+
+**Para qué.** Controlar cuánta ropa hay, de qué talle y para qué ocasión. El vestidor es un complemento que usa lo ya cargado.
+
+**Quiénes.** Dos personas, cada una con su cuenta, sobre el mismo inventario. La primera cuenta lo abre; la otra entra con un código de un solo uso.
+
+## Pantallas
+
+- **Resumen:** qué falta en el talle actual y en el próximo, según objetivos propios, y ropa que quizás ya quedó chica.
+- **Inventario:** listado con búsqueda y filtros por categoría, talle, ocasión y estado. Suma y resta de cantidades sin abrir la ficha.
+- **Ficha:** nombre, tipo, talle, cantidad, tela, ocasión, abrigo, estado, color, estampado, lugar, notas y foto opcional.
+- **Vestidor:** solo ropa en uso y que no sea de un talle ya superado. Sugerencias por reglas según clima, edad y ocasión.
+
+## Decisiones
+
+| Tema | Elegido | Descartado |
+|---|---|---|
+| Datos | Supabase, para compartir entre dos teléfonos | Solo en el navegador: no se comparte |
+| Recorte de fotos | Modelo local en el teléfono, sin costo por uso | IA paga |
+| Código | Sitio estático sin compilación | Framework: agrega pasos sin beneficio a esta escala |
+| Fotos | Almacenamiento privado, archivos con nombre único | Repositorio: es público |
+
+## Límites
+
+- Sin conexión no se puede guardar; avisa y conserva la ficha abierta.
+- Si las dos personas editan la misma ficha a la vez, queda la última. Los botones + y − sí suman bien.
+- Los talles son por edad y orientativos: cada marca varía.

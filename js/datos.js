@@ -1,0 +1,44 @@
+// Datos: cuenta, prendas, outfits, ajustes y fotos en Supabase. La clave es pública; el acceso lo controlan las políticas de la base
+const enlace=location.hash,SITIO=location.origin+location.pathname;
+const sb=supabase.createClient('https://jmqtzqpqwqpwjpuoihnz.supabase.co','sb_publishable_Irp6A6XT1k07z5HTu-QriA_ZChx3q7K');
+const CATS=['Bodies','Remeras','Enteritos','Pantalones','Abrigos','Medias','Calzado','Gorros','Extras'];
+// tipo: [nombre, categoría, silueta]
+const TIPOS={bodyC:['Body manga corta','Bodies','bodyC'],bodyL:['Body manga larga','Bodies','bodyL'],remC:['Remera manga corta','Remeras','bodyC'],remL:['Remera manga larga','Remeras','bodyL'],ent:['Enterito','Enteritos','ent'],pan:['Pantalón','Pantalones','pan'],sho:['Short','Pantalones','sho'],abr:['Abrigo','Abrigos','abr'],med:['Medias','Medias','med'],zap:['Calzado','Calzado','zap'],gor:['Gorro','Gorros','gor'],som:['Sombrero','Gorros','som'],man:['Mantita','Extras','man'],toa:['Toalla','Extras','toa'],pel:['Peluche','Extras','pel'],jug:['Juguete','Extras','jug'],otro:['Otro','Extras','otro']};
+// Talles en meses [desde, hasta]. El calzado va por número y no se compara con la edad
+const TALLES={RN:[0,1],'0-3 meses':[0,3],'3-6 meses':[3,6],'6-9 meses':[6,9],'9-12 meses':[9,12],'12-18 meses':[12,18],'18-24 meses':[18,24],'2 años':[24,36],'3 años':[36,48]};
+const COLORES={Blanco:'#f7f3ea',Crudo:'#ecdcb9',Gris:'#b0b3b9',Negro:'#35313a',Rosa:'#f4b8b4',Rojo:'#d23c43',Coral:'#ee7358',Amarillo:'#f2c14e',Verde:'#5d8f6c',Celeste:'#a9d4ea',Azul:'#34609a',Violeta:'#9a7bb8','Marrón':'#a9774f'};
+let D=[],looks=[],ajustes={nacimiento:null,objetivos:{}},hogar=null,yo=null;
+const limpio=t=>String(t).replace(/[<>&"]/g,'').trim(),ok=async q=>{const{data,error}=await q;if(error)throw error;return data};
+const edad=()=>{if(!ajustes.nacimiento)return null;const[a,m,d]=ajustes.nacimiento.split('-').map(Number),h=new Date();return Math.max(0,(h.getFullYear()-a)*12+h.getMonth()+1-m-(h.getDate()<d?1:0))};
+const chico=g=>!isX(g)&&!!TALLES[g.s]&&edad()!==null&&edad()>TALLES[g.s][1];
+const peso=(t,a)=>EX.includes(t)?0:Math.max(0,{bodyC:1,bodyL:2,ent:3,pan:2,sho:1,abr:3,med:1,zap:1,gor:1,som:0}[t]+(a==='Abrigado'?{ent:3,abr:1,pan:1,bodyL:1}[t]??0:a==='Fresco'&&/^(ent|abr|bodyL|pan)$/.test(t)?-1:0));
+
+// Fila de la base <-> prenda que usan el dibujo y las reglas
+function deFila(r){const t=TIPOS[r.tipo][2],c=r.calce||{},claro=parseInt(r.color_hex.slice(1),16)>0xb0b0b0;
+ return{id:r.id,n:limpio(r.nombre),tipo:r.tipo,cat:TIPOS[r.tipo][1],t,s:r.talle,q:r.cantidad,f:r.tela.toLowerCase(),tela:r.tela,oc:r.ocasiones,ab:r.abrigo,e:r.estado,col:r.color,c:r.color_hex,p:r.estampado,d:claro?'#4d79b5':'#fff',lu:r.lugar,no:r.notas,foto:r.foto,original:r.original,mascara:r.mascara,w:peso(t,r.abrigo),r:c.r||1,bx:c.bx||null,k:c.k||100,y:c.y||0,o:c.o??/^rem/.test(r.tipo),rot:c.rot||0,pts:c.pts||null}}
+const aFila=g=>({nombre:limpio(g.n).slice(0,60)||TIPOS[g.tipo][0],tipo:g.tipo,talle:g.s,cantidad:g.q,tela:g.tela,ocasiones:g.oc,abrigo:g.ab,estado:g.e,color:g.col,color_hex:g.c,estampado:g.p,lugar:g.lu,notas:g.no,foto:g.foto||null,original:g.original||null,mascara:g.mascara||null,calce:{r:g.r,bx:g.bx,k:g.k,y:g.y,o:g.o,rot:g.rot,pts:g.pts}});
+
+// Fotos: cada archivo tiene nombre único, así que se baja una vez y queda en el teléfono
+const urls={};
+async function archivo(p){let c=null,r=null;try{c=await caches.open('inventario-fotos');r=await c.match('/f/'+p)}catch{}if(r)return r.blob();const b=await ok(sb.storage.from('fotos').download(p));try{await c?.put('/f/'+p,new Response(b))}catch{}return b}
+const verFoto=async p=>urls[p]??=URL.createObjectURL(await archivo(p));
+async function subir(b){const p=`${hogar.id}/${crypto.randomUUID()}.${b.type.split('/')[1]}`;await ok(sb.storage.from('fotos').upload(p,b,{contentType:b.type}));try{await(await caches.open('inventario-fotos')).put('/f/'+p,new Response(b))}catch{}return p}
+const tirar=l=>{l=l.filter(Boolean);if(l.length){sb.storage.from('fotos').remove(l).catch(()=>{});caches.open('inventario-fotos').then(c=>l.forEach(p=>c.delete('/f/'+p))).catch(()=>{})}};
+let turno=0;
+async function cargar(){const n=++turno,[h,p,o,a]=await Promise.all([ok(sb.from('hogares').select('id,codigo').single()),ok(sb.from('prendas').select('*').order('creado',{ascending:false})),ok(sb.from('outfits').select('id,prendas').order('creado')),ok(sb.from('ajustes').select('nacimiento,objetivos').maybeSingle())]);
+ if(n!==turno)return;hogar=h;D=p.map(deFila);looks=o.map(x=>({id:x.id,w:x.prendas}));ajustes=a||{nacimiento:null,objetivos:{}};
+ for(const g of D)if(urls[g.foto])g.img=urls[g.foto];todo();
+ const f=D.filter(g=>g.foto&&!g.img);let i=0,mal=0;await Promise.all(Array.from({length:6},async()=>{while(i<f.length&&n===turno){const g=f[i++];try{g.img=await verFoto(g.foto)}catch{mal++}if(i%12===0)todo()}}));if(n===turno&&f.length)todo();if(mal)decir('No pude bajar '+mal+(mal===1?' foto.':' fotos.'))}
+
+// nuevas: {foto,original,mascara} con los archivos que cambiaron
+async function guardarPrenda(g,nuevas={}){const k=Object.keys(nuevas).filter(x=>nuevas[x]),sub=[],viejas=[];
+ try{const r=await Promise.allSettled(k.map(x=>subir(nuevas[x])));r.forEach((x,i)=>{if(x.status==='fulfilled'){sub.push(x.value);if(g[k[i]])viejas.push(g[k[i]]);g[k[i]]=x.value}});const f=r.find(x=>x.status==='rejected');if(f)throw f.reason;
+  const q=g.id?sb.from('prendas').update(aFila(g)).eq('id',g.id):sb.from('prendas').insert(aFila(g)),d=deFila(await ok(q.select().single()));
+  if(d.foto)d.img=await verFoto(d.foto).catch(()=>null);const i=D.findIndex(x=>x.id===d.id);turno++;i<0?D.unshift(d):D[i]=d;tirar(viejas);return d}
+ catch(e){tirar(sub);throw e}}
+async function borrarPrenda(g){await ok(sb.from('prendas').delete().eq('id',g.id));turno++;D=D.filter(x=>x.id!==g.id);tirar([g.foto,g.original,g.mascara])}
+async function cambiar(g,c){await ok(sb.from('prendas').update(c).eq('id',g.id));if(c.estado)g.e=c.estado}
+const sumar=async(g,d)=>{g.q=await ok(sb.rpc('sumar',{prenda:g.id,delta:d}))};
+async function guardarOutfit(w){const r=await ok(sb.from('outfits').insert({prendas:w}).select('id,prendas').single());looks.push({id:r.id,w:r.prendas})}
+async function borrarOutfit(id){await ok(sb.from('outfits').delete().eq('id',id));looks=looks.filter(l=>l.id!==id)}
+async function guardarAjustes(a){await ok(sb.from('ajustes').upsert({hogar_id:hogar.id,...a}));ajustes=a}

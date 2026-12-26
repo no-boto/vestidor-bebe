@@ -1,8 +1,8 @@
-# Vestidor del bebé
+# Inventario del bebé
 
-Guardarropa y juego de vestir: se arrastran prendas (de ejemplo o fotos propias) sobre un bebé ilustrado, con sugerencias por reglas según el clima actual de CABA, la edad y la ocasión.
+Inventario de ropa de bebé: talles, cantidades, tela, ocasión de uso y estado, con un resumen de lo que falta por talle. Incluye un vestidor para armar outfits con lo cargado, con sugerencias por reglas según el clima actual de CABA, la edad y la ocasión.
 
-**Estado: prototipo.** Las fotos y los outfits se guardan solo en el navegador de cada dispositivo. La pestaña Inventario reúne la ropa y los extras (mantitas, toallas, peluches y juguetes) y permite editarlos. No se sincronizan y no llegan a este repositorio.
+Los datos y las fotos se guardan en Supabase y solo los ven las cuentas del inventario. Nada de eso llega a este repositorio. La clave que figura en `js/datos.js` es la pública; el acceso lo controlan las políticas de la base.
 
 ## Publicación
 
@@ -18,7 +18,14 @@ python3 -m http.server 8000
 
 | Archivo | Qué es |
 |---|---|
-| `index.html` | Toda la app: estilos, dibujos, reglas, recorte y calce |
+| `index.html`, `css/app.css` | Página y estilos |
+| `js/dibujo.js` | Siluetas, bebé y capas |
+| `js/datos.js` | Lectura y guardado en Supabase |
+| `js/foto.js` | Recorte y calce de fotos |
+| `js/vestidor.js` | Clima, reglas y vestidor |
+| `js/inventario.js` | Cuenta, resumen, listado y ficha |
+| `supabase/migrations/` | Tablas, permisos e invitaciones |
+| `lib/supabase.js` | Cliente de Supabase 2.120.0 |
 | `ia/silueta-*.bin` | Modelo de recorte de fondo, partido en dos (44 MB) |
 | `ia/ort*` | ONNX Runtime Web 1.22.0, que ejecuta el modelo en el navegador |
 
@@ -29,6 +36,7 @@ Desde arriba, con la prenda estirada, margen alrededor y las mangas y piernas se
 ## Créditos
 
 - Clima: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, uso no comercial.
+- [supabase-js](https://github.com/supabase/supabase-js), MIT.
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime), MIT.
 - Modelo `silueta`, distribuido por [rembg](https://github.com/danielgatis/rembg), derivado de [U-2-Net](https://github.com/xuebinqin/U-2-Net).
 
