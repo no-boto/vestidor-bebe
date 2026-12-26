@@ -51,7 +51,7 @@ ${bajo?'':`<path d="M138 318Q200 332 262 318L262 352Q236 356 222 378Q200 390 178
 ${corte?`<clipPath id="${cb}"><path d="${corte}"/></clipPath><g clip-path="url(#${cb})">`:'<g>'}
 <circle cx="116" cy="140" r="17" fill="${s}"/><circle cx="284" cy="140" r="17" fill="${s}"/><path d="M111 137q7-5 9 5M289 137q-7-5-9 5" stroke="#0003" stroke-width="3" fill="none"/>
 <path d="M116 130Q114 52 200 52Q286 52 284 130Q288 208 200 208Q112 208 116 130Z" fill="${s}"/>
-<path d="M122 108Q134 54 200 52Q266 54 278 108Q246 74 208 80Q214 66 206 62Q190 86 158 82Q134 88 122 108Z" fill="${h}"/>${gorro?'':`<path d="M200 56q-10-18 6-24q12 2 6 11" stroke="${h}" stroke-width="6" fill="none" stroke-linecap="round"/>`}
+<path d="M115.5 122Q110 48 200 48Q290 48 284.5 122Q276 82 208 80Q214 66 206 62Q190 86 158 82Q126 88 115.5 122Z" fill="${h}"/>${gorro?'':`<path d="M200 52q-10-18 6-24q12 2 6 11" stroke="${h}" stroke-width="6" fill="none" stroke-linecap="round"/>`}
 <circle cx="143" cy="162" r="15" fill="#ee5a5a" opacity=".32"/><circle cx="257" cy="162" r="15" fill="#ee5a5a" opacity=".32"/>
 <ellipse cx="164" cy="138" rx="11" ry="14" fill="#2b1720"/><ellipse cx="236" cy="138" rx="11" ry="14" fill="#2b1720"/><circle cx="168" cy="132" r="4.5" fill="#fff"/><circle cx="240" cy="132" r="4.5" fill="#fff"/>
 <path d="M152 114q11-7 21-2M248 114q-11-7-21-2" stroke="${h}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M195 155q5 5 10 0" stroke="#0005" stroke-width="3" fill="none" stroke-linecap="round"/>

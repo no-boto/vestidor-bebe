@@ -1,6 +1,6 @@
 # Inventario del bebé
 
-Inventario de ropa de bebé: talles, cantidades, tela, ocasión de uso y estado, con un resumen de lo que falta por talle. Incluye un vestidor para armar outfits con lo cargado, con sugerencias por reglas según el clima actual de CABA, la edad y la ocasión.
+Inventario de ropa de bebé: talles, cantidades, tela, ocasión de uso y estado, con un resumen de la cantidad por talle. Incluye un vestidor para armar outfits con lo cargado, con sugerencias por reglas según el clima actual de CABA, la edad y la ocasión.
 
 Los datos y las fotos se guardan en Supabase y solo los ven las cuentas del inventario. Nada de eso llega a este repositorio. La clave que figura en `js/datos.js` es la pública; el acceso lo controlan las políticas de la base.
 

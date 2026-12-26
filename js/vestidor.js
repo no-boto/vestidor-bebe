@@ -22,15 +22,16 @@ const cielo=()=>rain()?'Lluvia':live.code>=95?'Tormenta':live.code>=45&&live.cod
 const inside=()=>st.occ==='casa'||st.occ==='dormir',eff=()=>inside()?Math.min(27,Math.max(20,st.temp)):live?live.app:st.temp-(st.wind?3:0);
 const range=t=>{const r=t>=26?[1,3]:t>=20?[3,5]:t>=13?[5,8]:[8,12];if(meses()<3&&t<26)r[0]++;return r};
 const heat=ids=>ids.map(by).filter(Boolean).reduce((s,g)=>s+g.w,0);
-function verdict(){const has=s=>st.worn.some(i=>by(i)&&SLOT[by(i).t]===s);if(!st.worn.length)return disponibles().length?'¡A vestirse!':'Cargá ropa en Inventario';if(!has('top')&&!has('uno')&&!has('abr'))return'Le falta algo arriba';const[a,b]=range(eff()),h=heat(st.worn);if(st.occ==='dormir'&&has('cab'))return'Para dormir, sin gorro';return h<a?'Le falta abrigo':h>b?'Tiene mucho abrigo':'Bien para '+(st.occ==='dormir'?'dormir':st.occ==='casa'?'estar en casa':st.temp+'°')}
-function cartel(){$('tv').textContent=st.temp+'°';$('cl').textContent=live?`CABA, sensación ${live.app}°`:'Sin clima en vivo';$('msg').textContent=verdict();$('undo').disabled=!hist.length;$('clear').disabled=!st.worn.length}
+function verdict(){const has=s=>st.worn.some(i=>by(i)&&SLOT[by(i).t]===s);if(!st.worn.length)return disponibles().length?'¡A vestirse!':'Sin ropa en uso';if(!has('top')&&!has('uno')&&!has('abr'))return'Le falta algo arriba';const[a,b]=range(eff()),h=heat(st.worn);if(st.occ==='dormir'&&has('cab'))return'Para dormir, sin gorro';return h<a?'Le falta abrigo':h>b?'Tiene mucho abrigo':'Bien para '+(st.occ==='dormir'?'dormir':st.occ==='casa'?'estar en casa':st.temp+'°')}
+const igual=()=>st.worn.length?looks.find(l=>l.w.length===st.worn.length&&l.w.every(i=>st.worn.includes(i))):null;
+function cartel(){$('tv').textContent=st.temp+'°';$('cl').textContent=live?`CABA, sensación ${live.app}°`:'Sin clima en vivo';$('msg').textContent=verdict();$('undo').hidden=!hist.length;$('clear').hidden=!st.worn.length;$('rnd').disabled=$('sug').disabled=!disponibles().length;$('save').disabled=!st.worn.length;$('save').textContent=igual()?'Borrar outfit':'Guardar'}
 
 
 const pestañas=()=>CATS.filter(c=>c!=='Extras'&&disponibles().some(g=>g.cat===c)).concat('Guardados');
 function tabs(){const L=pestañas();if(!L.includes(tab))tab=L[0];$('tabs').innerHTML=L.map(n=>`<button role="tab" aria-selected="${n===tab}" data-n="${n}">${n}</button>`).join('')}
 function items(){const e=$('items'),x=e.scrollLeft,L=looks.filter(l=>dressed(l.w).length);
  e.innerHTML=tab!=='Guardados'?disponibles().filter(g=>g.cat===tab).map(g=>`<button class="it" data-id="${g.id}" aria-pressed="${st.worn.includes(g.id)}">${thumb(g)}<span>${g.n}</span></button>`).join('')
- :L.map((l,i)=>`<button class="it" data-look="${l.id}"><svg viewBox="60 20 280 485">${baby(dressed(l.w))+vestir(l.w)}</svg><span>Outfit ${i+1}</span></button>`).join('')+(L.length?'<button class="it" id="dellook"><span></span><span>Borrar el último</span></button>':`<p>${disponibles().length?'Vestí al bebé y tocá Guardar.':'Acá aparece la ropa en uso. Cargala desde Inventario.'}</p>`);e.scrollLeft=x}
+ :L.map((l,i)=>`<button class="it" data-look="${l.id}" aria-pressed="${igual()?.id===l.id}" aria-label="Outfit ${i+1}: ${dressed(l.w).map(g=>g.n).join(', ')}"><svg viewBox="60 20 280 485">${baby(dressed(l.w))+vestir(l.w)}</svg><span>Outfit ${i+1}</span></button>`).join('')+(L.length?'':disponibles().length?'<p>Vestí al bebé y tocá Guardar.</p>':'<p>Acá aparece la ropa en uso.</p><button class="go" data-new>Agregar ropa</button>');e.scrollLeft=x}
 function draw(){st.worn=st.worn.filter(id=>disponibles().some(g=>g.id===id));scene();cartel();tabs();items();keep()}
 function set(ids){hist.push(st.worn);if(hist.length>40)hist.shift();st.worn=ids;draw()}
 function wear(id){const s=SLOT[by(id).t];popId=id;set(st.worn.filter(i=>{const o=by(i);if(!o)return false;const q=SLOT[o.t];return q!==s&&!(s==='uno'&&(q==='top'||q==='low'))&&!((s==='top'||s==='low')&&q==='uno')}).concat(id))}
@@ -68,7 +69,7 @@ function why(l){const g=x=>l.find(g=>x.includes(g.t)),t=eff(),w=[],ab=g(['abr'])
 let ideas=[];
 function surprise(){const o=suggest(9);if(!o.length){$('msg').textContent='Falta ropa para este clima';return}set(o[Math.random()*o.length|0].l.map(g=>g.id))}
 const OCDB={paseo:'Salida',casa:'Diario',dormir:'Dormir',especial:'Especial'};
-const OCC={paseo:'Paseo',casa:'Casa',dormir:'Dormir',especial:'Salida'};
+const OCC={casa:'Diario',paseo:'Salida',dormir:'Dormir',especial:'Especial'};
 function sug(jit=.6){$('occ').innerHTML=Object.keys(OCC).map(k=>`<button data-o="${k}" aria-pressed="${k===st.occ}">${OCC[k]}</button>`).join('');
  document.querySelectorAll('.man').forEach(e=>e.hidden=!!live);$('sl').textContent=live?`Ahora en CABA: ${st.temp}°, sensación ${live.app}°. ${cielo()}${st.wind?', con viento':''}.`:'No pude leer el clima. Elegilo a mano:';$('stemp').value=st.temp;$('swind').checked=st.wind;$('stl').textContent='Afuera '+st.temp+'°';
  ideas=suggest(jit);$('out').innerHTML=ideas.length?ideas.map((o,i)=>`<button data-k="${i}" data-ids="${o.l.map(g=>g.id)}"><svg viewBox="60 20 280 485">${baby(o.l)+vestir(o.l.map(g=>g.id))}</svg><span><b>${o.l.map(g=>g.n).join(' + ')}</b>${why(o.l)}</span></button>`).join(''):'<p>Con esta ropa no llego al abrigo necesario. Sumá una prenda más abrigada.</p>'}
@@ -88,14 +89,13 @@ document.addEventListener('pointerup',e=>drop(e,true));document.addEventListener
 
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.n;tabs();$('items').scrollLeft=0;items();$('tabs').querySelector('[aria-selected=true]').scrollIntoView({inline:'center',block:'nearest'})}};
 $('items').onclick=async e=>{if(mute){mute=false;return}const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.id)st.worn.includes(d.id)?off(d.id):wear(d.id);else if(d.look)set([...looks.find(l=>l.id===d.look).w]);
- else if(b.id==='dellook'){const l=looks.filter(l=>dressed(l.w).length).at(-1);try{await borrarOutfit(l.id);draw()}catch(x){fallo(x)}}};
+ if(d.id)st.worn.includes(d.id)?off(d.id):wear(d.id);else if(d.look)set([...looks.find(l=>l.id===d.look).w]);};
 $('undo').onclick=()=>{if(hist.length){st.worn=hist.pop();draw()}};$('clear').onclick=()=>set([]);
 $('rnd').onclick=surprise;$('sug').onclick=()=>{sug();$('sdlg').showModal();$('sdlg').scrollTop=0};
 $('occ').onclick=e=>{const b=e.target.closest('button');if(b){st.occ=b.dataset.o;sug();draw()}};
 $('stemp').oninput=e=>{st.temp=+e.target.value;sug();draw()};$('swind').onchange=e=>{st.wind=e.target.checked;sug();draw()};
 $('smore').onclick=()=>sug(5);$('sno').onclick=()=>$('sdlg').close();
 $('out').onclick=e=>{const b=e.target.closest('button');if(b){set(ideas[b.dataset.k].l.map(g=>g.id));$('sdlg').close()}};
-$('save').onclick=async()=>{if(!st.worn.length)return;try{await guardarOutfit([...st.worn]);tab='Guardados';draw();$('items').scrollLeft=1e5;$('msg').textContent='Outfit guardado'}catch(x){fallo(x)}};
+$('save').onclick=async()=>{if(!st.worn.length)return;const l=igual();$('save').disabled=true;try{if(l){await borrarOutfit(l.id);draw();decir('Outfit borrado');return}await guardarOutfit([...st.worn]);tab='Guardados';draw();$('items').scrollLeft=1e5;decir('Outfit guardado')}catch(x){cartel();fallo(x)}};
 $('clima').onclick=()=>live?clima():$('sug').click();
 clima();setInterval(clima,15*6e4);

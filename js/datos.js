@@ -6,7 +6,7 @@ const TIPOS={bodyC:['Body manga corta','Bodies','bodyC'],bodyL:['Body manga larg
 // Talles en meses [desde, hasta]. El calzado va por número y no se compara con la edad
 const TALLES={RN:[0,1],'0-3 meses':[0,3],'3-6 meses':[3,6],'6-9 meses':[6,9],'9-12 meses':[9,12],'12-18 meses':[12,18],'18-24 meses':[18,24],'2 años':[24,36],'3 años':[36,48]};
 const COLORES={Blanco:'#f7f3ea',Crudo:'#ecdcb9',Gris:'#b0b3b9',Negro:'#35313a',Rosa:'#f4b8b4',Rojo:'#d23c43',Coral:'#ee7358',Amarillo:'#f2c14e',Verde:'#5d8f6c',Celeste:'#a9d4ea',Azul:'#34609a',Violeta:'#9a7bb8','Marrón':'#a9774f'};
-let D=[],looks=[],ajustes={nacimiento:null,objetivos:{}},hogar=null,yo=null;
+let D=[],looks=[],ajustes={nacimiento:null},hogar=null,yo=null;
 const limpio=t=>String(t).replace(/[<>&"]/g,'').trim(),ok=async q=>{const{data,error}=await q;if(error)throw error;return data};
 const edad=()=>{if(!ajustes.nacimiento)return null;const[a,m,d]=ajustes.nacimiento.split('-').map(Number),h=new Date();return Math.max(0,(h.getFullYear()-a)*12+h.getMonth()+1-m-(h.getDate()<d?1:0))};
 const chico=g=>!isX(g)&&!!TALLES[g.s]&&edad()!==null&&edad()>TALLES[g.s][1];
@@ -24,8 +24,8 @@ const verFoto=async p=>urls[p]??=URL.createObjectURL(await archivo(p));
 async function subir(b){const p=`${hogar.id}/${crypto.randomUUID()}.${b.type.split('/')[1]}`;await ok(sb.storage.from('fotos').upload(p,b,{contentType:b.type}));try{await(await caches.open('inventario-fotos')).put('/f/'+p,new Response(b))}catch{}return p}
 const tirar=l=>{l=l.filter(Boolean);if(l.length){sb.storage.from('fotos').remove(l).catch(()=>{});caches.open('inventario-fotos').then(c=>l.forEach(p=>c.delete('/f/'+p))).catch(()=>{})}};
 let turno=0;
-async function cargar(){const n=++turno,[h,p,o,a]=await Promise.all([ok(sb.from('hogares').select('id').single()),ok(sb.from('prendas').select('*').order('creado',{ascending:false})),ok(sb.from('outfits').select('id,prendas').order('creado')),ok(sb.from('ajustes').select('nacimiento,objetivos').maybeSingle())]);
- if(n!==turno)return;hogar=h;D=p.map(deFila);looks=o.map(x=>({id:x.id,w:x.prendas}));ajustes=a||{nacimiento:null,objetivos:{}};
+async function cargar(){const n=++turno,[h,p,o,a]=await Promise.all([ok(sb.from('hogares').select('id').single()),ok(sb.from('prendas').select('*').order('creado',{ascending:false})),ok(sb.from('outfits').select('id,prendas').order('creado')),ok(sb.from('ajustes').select('nacimiento').maybeSingle())]);
+ if(n!==turno)return;hogar=h;D=p.map(deFila);looks=o.map(x=>({id:x.id,w:x.prendas}));ajustes=a||{nacimiento:null};
  for(const g of D)if(urls[g.foto])g.img=urls[g.foto];todo();
  const f=D.filter(g=>g.foto&&!g.img);let i=0,mal=0;await Promise.all(Array.from({length:6},async()=>{while(i<f.length&&n===turno){const g=f[i++];try{g.img=await verFoto(g.foto)}catch{mal++}if(i%12===0)todo()}}));if(n===turno&&f.length)todo();if(mal)decir('No pude bajar '+mal+(mal===1?' foto.':' fotos.'))}
 
