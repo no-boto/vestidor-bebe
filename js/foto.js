@@ -26,9 +26,15 @@ function big(c){const w=c.width,h=c.height,g=cx(c),D=g.getImageData(0,0,w,h),p=D
 function byColor(c){const w=c.width,h=c.height,D=cx(c).getImageData(0,0,w,h),p=D.data,seen=new Uint8Array(w*h),q=[],edge=[];for(let x=0;x<w;x++)edge.push(x,(h-1)*w+x);for(let y=0;y<h;y++)edge.push(y*w,y*w+w-1);
  const bg=[0,1,2].map(k=>edge.map(i=>p[i*4+k]).sort((a,b)=>a-b)[edge.length>>1]),add=i=>{if(!seen[i]&&Math.hypot(p[i*4]-bg[0],p[i*4+1]-bg[1],p[i*4+2]-bg[2])<60){seen[i]=1;q.push(i)}};edge.forEach(add);
  while(q.length){const i=q.pop(),x=i%w;if(x)add(i-1);if(x<w-1)add(i+1);if(i>=w)add(i-w);if(i<w*(h-1))add(i+w)}for(let i=0;i<w*h;i++)p[i*4+3]=seen[i]?0:255;const m=cv(w,h);cx(m).putImageData(D,0,0);return m}
-// Endereza: busca el giro con mejor simetría izquierda-derecha
-function straight(){const n=96,c=cv(n,n),g=cx(c),W=M.width,H=M.height,p=cx(M).getImageData(0,0,W,H).data;let sx=0,sy=0,t=0;for(let y=0;y<H;y+=4)for(let x=0;x<W;x+=4)if(p[(y*W+x)*4+3]>128){sx+=x;sy+=y;t++}if(!t)return 0;
- const k=n/Math.hypot(W,H);let best=0,bs=-1;for(let a=-20;a<=20;a+=2){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,n,n);g.translate(n/2,n/2);g.rotate(a*Math.PI/180);g.scale(k,k);g.drawImage(M,-sx/t,-sy/t);const d=g.getImageData(0,0,n,n).data;let i=0,u=0;for(let y=0;y<n;y++)for(let x=0;x<n/2;x++){const l=d[(y*n+x)*4+3]>128,r=d[(y*n+n-1-x)*4+3]>128;if(l&&r)i++;if(l||r)u++}const s=i/(u||1)-Math.abs(a)*.004;if(s>bs){bs=s;best=a}}return bs>.55?best:0}
+// Endereza. La ropa es simétrica de izquierda a derecha: si lo es bastante más de costado, la foto está de costado, y el dibujo de la prenda dice hacia qué lado
+function simetria(base){const n=96,c=cv(n,n),g=cx(c),W=M.width,H=M.height,p=cx(M).getImageData(0,0,W,H).data;let sx=0,sy=0,t=0;for(let y=0;y<H;y+=4)for(let x=0;x<W;x+=4)if(p[(y*W+x)*4+3]>128){sx+=x;sy+=y;t++}if(!t)return[0,0];
+ const k=n/Math.hypot(W,H);let best=0,bs=-1,puro=0;for(let a=-20;a<=20;a+=2){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,n,n);g.translate(n/2,n/2);g.rotate((base+a)*Math.PI/180);g.scale(k,k);g.drawImage(M,-sx/t,-sy/t);const d=g.getImageData(0,0,n,n).data;let i=0,u=0;for(let y=0;y<n;y++)for(let x=0;x<n/2;x++){const l=d[(y*n+x)*4+3]>128,r=d[(y*n+n-1-x)*4+3]>128;if(l&&r)i++;if(l||r)u++}const v=i/(u||1),s=v-Math.abs(a)*.004;puro=Math.max(puro,v);if(s>bs){bs=s;best=a}}return[bs>.55?best:0,puro]}
+function parecido(a,t){const n=64,pinta=f=>{const b=cv(192,192),g=cx(b);g.translate(96,96);f(g);const d=g.getImageData(0,0,192,192).data;let sx=0,sy=0,q=0;for(let y=0;y<192;y++)for(let x=0;x<192;x++)if(d[(y*192+x)*4+3]>128){sx+=x;sy+=y;q++}
+  const c=cv(n,n),z=cx(c),k=n*.55/Math.sqrt(q||1);z.translate(n/2,n/2);z.scale(k,k);z.drawImage(b,-sx/(q||1),-sy/(q||1));return z.getImageData(0,0,n,n).data},b=BOX[t];
+ const A=pinta(g=>{const k=170/Math.max(b[2],b[3]);g.scale(k,k);g.translate(-b[0]-b[2]/2,-b[1]-b[3]/2);g.fill(new Path2D(S[t]))}),B=pinta(g=>{const k=192/Math.hypot(M.width,M.height);g.rotate(a*Math.PI/180);g.scale(k,k);g.drawImage(M,-M.width/2,-M.height/2)});
+ let i=0,u=0;for(let z=3;z<A.length;z+=4){const l=A[z]>128,r=B[z]>128;if(l&&r)i++;if(l||r)u++}return i/u}
+let giro=false;
+function straight(){giro=false;const t=forma(),[a,s]=simetria(0);if(!T[t])return a;const[b,v]=simetria(90);if(v-s<.05)return a;giro=true;return parecido(90+b,t)>=parecido(b-90,t)?90+b:b-90}
 // Une foto y máscara, gira, recorta, aclara un poco y agrega un borde como el del dibujo
 function bake(){if(!M)return;const w=src.width,h=src.height,a=$('frot').value*Math.PI/180,R=Math.ceil(Math.hypot(w,h)),t=cv(w,h),g=cx(t);g.drawImage(src,0,0);
  const o=g.getImageData(0,0,w,h).data,hist=new Uint32Array(256);for(let i=0;i<o.length;i+=16)hist[Math.max(o[i],o[i+1],o[i+2])]++;let q=0,v=255;const lim=o.length/16*.03;while(v>1&&(q+=hist[v])<lim)v--;const lum=Math.min(1.35,Math.max(1,240/v));
@@ -75,10 +81,11 @@ function side(S,t){const{w,h,m}=S,P=contour(S);if(P.length<40)return null;const 
  o.c1=bot;const iB=near(P,o.closed?[cxm,y1]:bot);
  if(t==='pan'||t==='sho'){const band=P.filter(p=>p[1]<y0+H*.3);o.cintura=far(band,-.7,-.72);const L=short(P,near(P,o.cintura),iB),[a,b]=tip(L,[(o.cintura[0]+bot[0])/2,(o.cintura[1]+bot[1])/2]);o.pieA=a;o.pieB=b;o.ok=b[1]-o.cintura[1]>H*.4&&b[0]>a[0];return o}
  const ref=bot[1]-y0;let ax=-1;for(let x=cxm-W*.08|0;x>x0+2;x--)if(end(x)<y0+ref*.64&&end(x)>y0+ref*.12){ax=x;break}
+ while(ax>x0+5&&end(ax)-end(ax-3)>7&&end(ax-3)>y0+ref*.12)ax--; // sube por el costado si encontró la cintura
  const bw=ax>0?2*(cxm-ax):W;let nx=cxm-bw*.2|0,ny=top(nx);for(let x=cxm-bw*.36|0;x<cxm-bw*.12;x++)if(top(x)<ny){ny=top(x);nx=x}o.cuello=[nx,ny];const iN=near(P,o.cuello);
  if(ax<0||ax-x0<W*.05){o.sin=true;const L=short(P,iN,iB),sh=far(L.filter(p=>p[1]<y0+H*.3),-.8,-.4)||o.cuello;o['puñoA']=sh;o['puñoB']=[sh[0]+1,sh[1]+H*.16];o.axila=[sh[0]+2,sh[1]+H*.2]}
  else{o.axila=[ax,end(ax)];const L=short(P,iN,near(P,o.axila)),[a,b]=tip(L,[(nx+ax)/2,(ny+o.axila[1])/2]);o['puñoA']=a;o['puñoB']=b;o.ok=a[0]<ax&&Math.hypot(a[0]-b[0],a[1]-b[1])<H*.55}
- const L=short(P,near(P,o.axila),iB);if(t==='ent'){const[a,b]=tip(L,[(o.axila[0]+bot[0])/2,bot[1]]);o.pieA=a;o.pieB=b;o.ok=o.ok&&b[1]>bot[1]}else{o.ruedo=far(L,-.7,.72);o.ok=o.ok&&o.ruedo[1]>o.axila[1]}
+ const L=short(P,near(P,o.axila),iB);if(t==='ent'){const[a,b]=tip(L,[(o.axila[0]+bot[0])/2,bot[1]]);o.pieA=a;o.pieB=b;o.ok=o.ok&&b[1]>bot[1]}else{o.ruedo=!o.sin&&$('ftipo').value.startsWith('body')?far(L,-1,.35):far(L,-.7,.72);o.ok=o.ok&&o.ruedo[1]>o.axila[1]}
  return o}
 function detect(t){sil=silhouette();const F={...sil,m:new Uint8Array(sil.m.length)};for(let y=0;y<sil.h;y++)for(let x=0;x<sil.w;x++)F.m[y*sil.w+x]=sil.m[y*sil.w+sil.w-1-x];
  let a=side(sil,t),b=side(F,t);const o={},un=p=>[(p[0]-2)/sil.k,(p[1]-2)/sil.k],mir=p=>[sil.w-1-p[0],p[1]];if(a?.ok&&b?.ok&&!a.sin!==!b.sin)(a.sin?a:b).ok=false;const okk=!!(a?.ok&&b?.ok);sure=okk;
@@ -114,7 +121,7 @@ let add=false,pd=null,hold=null;const PAD=26;
 function edit(){const c=$('ed'),g=cx(c);
  if(draft==='pts'){c.width=C.width+2*PAD;c.height=C.height+2*PAD;g.fillStyle='#fff0c7';g.fillRect(0,0,c.width,c.height);g.drawImage(C,PAD,PAD);const R=ring(forma()),k=c.width/(c.getBoundingClientRect().width||c.width);g.beginPath();R.forEach(n=>g.lineTo(pts[n][0]+PAD,pts[n][1]+PAD));g.closePath();g.setLineDash([7*k,5*k]);g.lineWidth=2*k;g.strokeStyle='#d9303e';g.stroke();g.setLineDash([]);for(const n of R){g.beginPath();g.arc(pts[n][0]+PAD,pts[n][1]+PAD,(n===hold?13:8)*k,0,7);g.fillStyle=n===hold?'#ffcf3f':'#d9303e';g.fill();g.lineWidth=3*k;g.strokeStyle='#fff';g.stroke()}return}
  c.width=src.width;c.height=src.height;g.drawImage(src,0,0);const s=cv(c.width,c.height),k=cx(s);k.fillStyle='#d9303e';k.fillRect(0,0,s.width,s.height);k.globalCompositeOperation='destination-out';k.drawImage(M,0,0);g.globalAlpha=.68;g.drawImage(s,0,0);g.globalAlpha=1}
-const tip2=()=>flat&&T[forma()]&&forma()!=='bodyC'&&pts?.sin?'No distingo las mangas. Sacá la foto con las mangas abiertas, separadas del cuerpo.':sure||!T[forma()]?TIP:'No reconocí bien la forma. Tocá "Ajustar puntos" y acomodalos.';
+const tip2=()=>giro?'La foto estaba de costado y la giré. Si quedó al revés, tocá "90°" dos veces.':flat&&T[forma()]&&forma()!=='bodyC'&&pts?.sin?'No distingo las mangas. Sacá la foto con las mangas abiertas, separadas del cuerpo.':sure||!T[forma()]?TIP:'No reconocí bien la forma. Tocá "Ajustar puntos" y acomodalos.';
 function mode(on){draft=on;$('ed').hidden=!on;$('prev').style.display=on?'none':'';$('brush').hidden=on!=='cut';$('campos').hidden=$('ajuste').hidden=$('foto').hidden=!!on;$('fix').hidden=on==='pts'||!cut;$('fpt').hidden=on==='cut'||!cut||!T[forma()];$('fix').textContent=on?'Listo':'Corregir recorte';$('fpt').textContent=on?'Listo':'Ajustar puntos';botones();
  if(on){$('dp').textContent=on==='pts'?'Llevá cada punto a su lugar: cuello, puños, axilas, cintura o ruedo.':'En rojo, lo que no se ve. Pintá para borrar o recuperar.';edit()}else if(M&&src)$('dp').textContent=tip2()}
 $('fix').onclick=()=>{const on=!draft;mode(on&&'cut');if(!on){bake();$('dp').textContent=cut?tip2():$('dp').textContent}};
