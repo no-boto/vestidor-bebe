@@ -14,8 +14,8 @@ const peso=(t,a)=>EX.includes(t)?0:Math.max(0,{bodyC:1,bodyL:2,ent:3,pan:2,sho:1
 
 // Fila de la base <-> prenda que usan el dibujo y las reglas
 function deFila(r){const t=TIPOS[r.tipo][2],c=r.calce||{},claro=parseInt(r.color_hex.slice(1),16)>0xb0b0b0;
- return{id:r.id,n:limpio(r.nombre),tipo:r.tipo,cat:TIPOS[r.tipo][1],t,s:r.talle,q:r.cantidad,f:r.tela.toLowerCase(),tela:r.tela,oc:r.ocasiones,ab:r.abrigo,e:r.estado,col:r.color,c:r.color_hex,p:r.estampado,d:claro?'#4d79b5':'#fff',lu:r.lugar,no:r.notas,foto:r.foto,original:r.original,mascara:r.mascara,w:peso(t,r.abrigo),r:c.r||1,bx:c.bx||null,k:c.k||100,y:c.y||0,o:c.o??/^rem/.test(r.tipo),rot:c.rot||0,pts:c.pts||null}}
-const aFila=g=>({nombre:limpio(g.n).slice(0,60)||TIPOS[g.tipo][0],tipo:g.tipo,talle:g.s,cantidad:g.q,tela:g.tela,ocasiones:g.oc,abrigo:g.ab,estado:g.e,color:g.col,color_hex:g.c,estampado:g.p,lugar:g.lu,notas:g.no,foto:g.foto||null,original:g.original||null,mascara:g.mascara||null,calce:{r:g.r,bx:g.bx,k:g.k,y:g.y,o:g.o,rot:g.rot,pts:g.pts}});
+ return{id:r.id,n:limpio(r.nombre),tipo:r.tipo,cat:TIPOS[r.tipo][1],t,s:r.talle,q:r.cantidad,f:r.tela.toLowerCase(),tela:r.tela,oc:r.ocasiones,ab:r.abrigo,e:r.estado,col:r.color,c:r.color_hex,p:r.estampado,d:claro?'#4d79b5':'#fff',lu:r.lugar,no:r.notas,foto:r.foto,original:r.original,mascara:r.mascara,recorte:r.recorte,dibujo:r.dibujo,db:c.db||null,w:peso(t,r.abrigo),r:c.r||1,bx:c.bx||null,k:c.k||100,y:c.y||0,o:c.o??/^rem/.test(r.tipo),rot:c.rot||0,pts:c.pts||null}}
+const aFila=g=>({nombre:limpio(g.n).slice(0,60)||TIPOS[g.tipo][0],tipo:g.tipo,talle:g.s,cantidad:g.q,tela:g.tela,ocasiones:g.oc,abrigo:g.ab,estado:g.e,color:g.col,color_hex:g.c,estampado:g.p,lugar:g.lu,notas:g.no,foto:g.foto||null,original:g.original||null,mascara:g.mascara||null,recorte:g.recorte||null,dibujo:g.dibujo||null,calce:{db:g.dibujo?g.db:null,r:g.r,bx:g.bx,k:g.k,y:g.y,o:g.o,rot:g.rot,pts:g.pts}});
 
 // Fotos: cada archivo tiene nombre único, así que se baja una vez y queda en el teléfono
 const urls={};
@@ -23,19 +23,21 @@ async function archivo(p){let c=null,r=null;try{c=await caches.open('inventario-
 const verFoto=async p=>urls[p]??=URL.createObjectURL(await archivo(p));
 async function subir(b){const p=`${hogar.id}/${crypto.randomUUID()}.${b.type.split('/')[1]}`;await ok(sb.storage.from('fotos').upload(p,b,{contentType:b.type}));try{await(await caches.open('inventario-fotos')).put('/f/'+p,new Response(b))}catch{}return p}
 const tirar=l=>{l=l.filter(Boolean);if(l.length){sb.storage.from('fotos').remove(l).catch(()=>{});caches.open('inventario-fotos').then(c=>l.forEach(p=>c.delete('/f/'+p))).catch(()=>{})}};
+// archivo guardado -> imagen lista para mostrar: recorte limpio (inventario), dibujo o foto calzada (vestidor)
+const VER=[['recorte','rec'],['dibujo','dib'],['foto','img']];
 let turno=0;
 async function cargar(){const n=++turno,[h,p,o,a]=await Promise.all([ok(sb.from('hogares').select('id').single()),ok(sb.from('prendas').select('*').order('creado',{ascending:false})),ok(sb.from('outfits').select('id,prendas').order('creado')),ok(sb.from('ajustes').select('nacimiento').maybeSingle())]);
  if(n!==turno)return;hogar=h;D=p.map(deFila);looks=o.map(x=>({id:x.id,w:x.prendas}));ajustes=a||{nacimiento:null};
- for(const g of D)if(urls[g.foto])g.img=urls[g.foto];todo();
- const f=D.filter(g=>g.foto&&!g.img);let i=0,mal=0;await Promise.all(Array.from({length:6},async()=>{while(i<f.length&&n===turno){const g=f[i++];try{g.img=await verFoto(g.foto)}catch{mal++}if(i%12===0)todo()}}));if(n===turno&&f.length)todo();if(mal)decir('No pude bajar '+mal+(mal===1?' foto.':' fotos.'))}
+ for(const g of D)for(const[k,v]of VER)if(urls[g[k]])g[v]=urls[g[k]];todo();
+ const f=D.flatMap(g=>VER.filter(([k,v])=>g[k]&&!g[v]).map(([k,v])=>[g,k,v]));let i=0,mal=0;await Promise.all(Array.from({length:6},async()=>{while(i<f.length&&n===turno){const[g,k,v]=f[i++];try{g[v]=await verFoto(g[k])}catch{mal++}if(i%12===0)todo()}}));if(n===turno&&f.length)todo();if(mal)decir('No pude bajar '+mal+(mal===1?' foto.':' fotos.'))}
 
-// nuevas: {foto,original,mascara} con los archivos que cambiaron
+// nuevas: {foto,original,mascara,recorte,dibujo} con los archivos que cambiaron
 async function guardarPrenda(g,nuevas={}){const k=Object.keys(nuevas).filter(x=>nuevas[x]),sub=[],viejas=[];
  try{const r=await Promise.allSettled(k.map(x=>subir(nuevas[x])));r.forEach((x,i)=>{if(x.status==='fulfilled'){sub.push(x.value);if(g[k[i]])viejas.push(g[k[i]]);g[k[i]]=x.value}});const f=r.find(x=>x.status==='rejected');if(f)throw f.reason;
   const q=g.id?sb.from('prendas').update(aFila(g)).eq('id',g.id):sb.from('prendas').insert(aFila(g)),d=deFila(await ok(q.select().single()));
-  if(d.foto)d.img=await verFoto(d.foto).catch(()=>null);const i=D.findIndex(x=>x.id===d.id);turno++;i<0?D.unshift(d):D[i]=d;tirar(viejas);return d}
+  for(const[k,v]of VER)if(d[k])d[v]=await verFoto(d[k]).catch(()=>null);const i=D.findIndex(x=>x.id===d.id);turno++;i<0?D.unshift(d):D[i]=d;tirar(viejas);return d}
  catch(e){tirar(sub);throw e}}
-async function borrarPrenda(g){await ok(sb.from('prendas').delete().eq('id',g.id));turno++;D=D.filter(x=>x.id!==g.id);tirar([g.foto,g.original,g.mascara])}
+async function borrarPrenda(g){await ok(sb.from('prendas').delete().eq('id',g.id));turno++;D=D.filter(x=>x.id!==g.id);tirar([g.foto,g.original,g.mascara,g.recorte,g.dibujo])}
 async function cambiar(g,c){await ok(sb.from('prendas').update(c).eq('id',g.id));if(c.estado)g.e=c.estado}
 const sumar=async(g,d)=>{g.q=await ok(sb.rpc('sumar',{prenda:g.id,delta:d}))};
 async function guardarOutfit(w){const r=await ok(sb.from('outfits').insert({prendas:w}).select('id,prendas').single());looks.push({id:r.id,w:r.prendas})}

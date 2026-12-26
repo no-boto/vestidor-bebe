@@ -8,8 +8,8 @@
 
 - **Resumen:** cuánta ropa hay del talle actual y del próximo, sin objetivos, y ropa que quizás ya quedó chica.
 - **Inventario:** listado con búsqueda y filtros por categoría, talle, ocasión y estado. Suma y resta de cantidades sin abrir la ficha.
-- **Ficha:** nombre, tipo, talle, cantidad, tela, ocasión, abrigo, estado, color, estampado, lugar, notas y foto opcional.
-- **Vestidor:** toda la ropa en uso; la de un talle ya superado lleva un aviso y no entra en las sugerencias, que salen de reglas según clima, edad y ocasión.
+- **Ficha:** nombre, tipo, talle, cantidad, tela, ocasión, abrigo, estado, color, estampado, lugar, notas y foto opcional. La foto se muestra sin fondo, derecha y sin deformar.
+- **Vestidor:** toda la ropa en uso; la de un talle ya superado lleva un aviso y no entra en las sugerencias, que salen de reglas según clima, edad y ocasión. Cada prenda se ve con su dibujo (`dibujo`); si no tiene, con la foto ajustada al bebé (`foto`). Al cambiar la foto o la forma de la prenda, el dibujo se descarta.
 
 ## Decisiones
 

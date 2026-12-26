@@ -20,6 +20,7 @@ const SKIN='#f2c29b',HAIR='#5a3826';
 // Extras: solo inventario, no se ponen en el bebé
 const EX=['man','toa','pel','jug','otro'],isX=g=>EX.includes(g?.t);
 function art(g){
+ if(g.dib&&g.db){const[x,y,w,h]=g.db,k=g.k/100;return `<image href="${g.dib}" x="${x+w/2-w*k/2}" y="${y+g.y}" width="${w*k}" height="${h*k}" preserveAspectRatio="none"/>`}
  if(g.bx&&g.img){const[x,y,w,h]=g.bx,k=g.k/100;return `<image href="${g.img}" x="${x+w/2-w*k/2}" y="${y+g.y}" width="${w*k}" height="${h*k}" preserveAspectRatio="none"/>`}
 
  if(g.img){const[x,y,w,h]=BOX[g.t],k=g.k/100;let W=w*k,H=h*k;const F={pan:[0,142],sho:[0,144],bodyC:[1,134],bodyL:[1,134],abr:[1,146],ent:[2,140]}[g.t];

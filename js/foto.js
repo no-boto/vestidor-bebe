@@ -1,5 +1,5 @@
 // Foto: recorte con un modelo que corre en el teléfono, calce por puntos y corrección manual
-let src=null,M=null,cut=null,avg='#cccccc',ratio=1,job=0,ses=null,draft=false;
+let src=null,M=null,cut=null,rec=null,avg='#cccccc',ratio=1,job=0,ses=null,draft=false;
 const TIP='Revisá el recorte y ajustá si hace falta.',cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c},cx=c=>c.getContext('2d',{willReadFrequently:true});
 const luz=()=>new Promise(r=>setTimeout(r,60));
 // Descarga única: el modelo queda guardado en el navegador
@@ -40,9 +40,13 @@ function bake(){if(!M)return;const w=src.width,h=src.height,a=$('frot').value*Ma
  const o=g.getImageData(0,0,w,h).data,hist=new Uint32Array(256);for(let i=0;i<o.length;i+=16)hist[Math.max(o[i],o[i+1],o[i+2])]++;let q=0,v=255;const lim=o.length/16*.03;while(v>1&&(q+=hist[v])<lim)v--;const lum=Math.min(1.35,Math.max(1,240/v));
  g.globalCompositeOperation='destination-in';g.drawImage(M,0,0);const c=cv(R,R),x=cx(c);x.translate(R/2,R/2);x.rotate(a);x.drawImage(t,-w/2,-h/2);
  const D=x.getImageData(0,0,R,R),p=D.data;let l=R,u=R,r=0,b=0,n=0,sum=[0,0,0];for(let i=0;i<R*R;i++){for(let k=0;k<3;k++)p[i*4+k]=Math.min(255,p[i*4+k]*lum);if(p[i*4+3]>90){const X=i%R,Y=i/R|0;if(X<l)l=X;if(X>r)r=X;if(Y<u)u=Y;if(Y>b)b=Y;n++;for(let k=0;k<3;k++)sum[k]+=p[i*4+k]}}
- if(n<400){cut=null;$('dp').textContent='No encontré la prenda. Sacá la foto con margen alrededor o recuperala con el dedo.';prev();return}
+ if(n<400){cut=rec=null;$('dp').textContent='No encontré la prenda. Sacá la foto con margen alrededor o recuperala con el dedo.';prev();return}
  avg='#'+sum.map(s=>Math.round(s/n).toString(16).padStart(2,'0')).join('');const full=cv(R,R);cx(full).putImageData(D,0,0);
- const bw=r-l+1,bh=b-u+1,k=Math.min(1,560/Math.max(bw,bh));C=cv(Math.round(bw*k)+4,Math.round(bh*k)+4);const y=cx(C);y.imageSmoothingQuality='high';y.drawImage(full,l,u,bw,bh,2,2,bw*k,bh*k);pts=null;fitOn()}
+ const bw=r-l+1,bh=b-u+1,k=Math.min(1,560/Math.max(bw,bh));C=cv(Math.round(bw*k)+4,Math.round(bh*k)+4);const y=cx(C);y.imageSmoothingQuality='high';y.drawImage(full,l,u,bw,bh,2,2,bw*k,bh*k);pts=null;rec=limpia();fitOn()}
+// Para el inventario: la prenda como es, sin deformar, con el borde afinado para que no quede resto del fondo
+function limpia(){const m=8,w=C.width+2*m,h=C.height+2*m,c=cv(w,h),g=cx(c);g.drawImage(C,m,m);const D=g.getImageData(0,0,w,h),p=D.data,A=new Float32Array(w*h);for(let i=0;i<w*h;i++)A[i]=p[i*4+3]/255;
+ for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){const i=y*w+x;if(!A[i])continue;let s=0;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)s+=A[i+b*w+a];const v=Math.max(0,Math.min(1,(s/25-.56)/.3));p[i*4+3]=255*v*v*(3-2*v)}
+ g.putImageData(D,0,0);return c.toDataURL('image/webp',.9)}
 // Borde oscuro, como el del dibujo
 function inked(one,e){const out=cv(one.width+2*e,one.height+2*e),z=cx(out),ink=cv(one.width,one.height),j=cx(ink);j.drawImage(one,0,0);j.globalCompositeOperation='source-in';j.fillStyle='#6b4a58';j.fillRect(0,0,ink.width,ink.height);for(let i=0;i<12;i++)z.drawImage(ink,e+Math.cos(i*Math.PI/6)*e*.75,e+Math.sin(i*Math.PI/6)*e*.75);z.drawImage(one,e,e);return out}
 function fitOn(){if(!C)return;const t=forma();bx=null;if(T[t]){pts=pts||detect(t);const w=warp(t);if(w){const e=2.5,o=inked(w.c,e*2|0);bx=[w.x-e,w.y-e,o.width/2,o.height/2];cut=o.toDataURL('image/webp',.88)}}
@@ -122,7 +126,7 @@ function edit(){const c=$('ed'),g=cx(c);
  if(draft==='pts'){c.width=C.width+2*PAD;c.height=C.height+2*PAD;g.fillStyle='#fff0c7';g.fillRect(0,0,c.width,c.height);g.drawImage(C,PAD,PAD);const R=ring(forma()),k=c.width/(c.getBoundingClientRect().width||c.width);g.beginPath();R.forEach(n=>g.lineTo(pts[n][0]+PAD,pts[n][1]+PAD));g.closePath();g.setLineDash([7*k,5*k]);g.lineWidth=2*k;g.strokeStyle='#d9303e';g.stroke();g.setLineDash([]);for(const n of R){g.beginPath();g.arc(pts[n][0]+PAD,pts[n][1]+PAD,(n===hold?13:8)*k,0,7);g.fillStyle=n===hold?'#ffcf3f':'#d9303e';g.fill();g.lineWidth=3*k;g.strokeStyle='#fff';g.stroke()}return}
  c.width=src.width;c.height=src.height;g.drawImage(src,0,0);const s=cv(c.width,c.height),k=cx(s);k.fillStyle='#d9303e';k.fillRect(0,0,s.width,s.height);k.globalCompositeOperation='destination-out';k.drawImage(M,0,0);g.globalAlpha=.68;g.drawImage(s,0,0);g.globalAlpha=1}
 const tip2=()=>giro?'La foto estaba de costado y la giré. Si quedó al revés, tocá "90°" dos veces.':flat&&T[forma()]&&forma()!=='bodyC'&&pts?.sin?'No distingo las mangas. Sacá la foto con las mangas abiertas, separadas del cuerpo.':sure||!T[forma()]?TIP:'No reconocí bien la forma. Tocá "Ajustar puntos" y acomodalos.';
-function mode(on){draft=on;$('ed').hidden=!on;$('prev').style.display=on?'none':'';$('brush').hidden=on!=='cut';$('campos').hidden=$('ajuste').hidden=$('foto').hidden=!!on;$('fix').hidden=on==='pts'||!cut;$('fpt').hidden=on==='cut'||!cut||!T[forma()];$('fix').textContent=on?'Listo':'Corregir recorte';$('fpt').textContent=on?'Listo':'Ajustar puntos';botones();
+function mode(on){draft=on;$('ed').hidden=!on;$('prev').style.display=on?'none':'';$('brush').hidden=on!=='cut';$('campos').hidden=$('ajuste').hidden=$('foto').hidden=!!on;$('vest').hidden=on==='cut';$('limpia').hidden=!!on||!rec;$('fix').hidden=on==='pts'||!cut;$('fpt').hidden=on==='cut'||!cut||!T[forma()];$('fix').textContent=on?'Listo':'Corregir recorte';$('fpt').textContent=on?'Listo':'Ajustar puntos';botones();
  if(on){$('dp').textContent=on==='pts'?'Llevá cada punto a su lugar: cuello, puños, axilas, cintura o ruedo.':'En rojo, lo que no se ve. Pintá para borrar o recuperar.';edit()}else if(M&&src)$('dp').textContent=tip2()}
 $('fix').onclick=()=>{const on=!draft;mode(on&&'cut');if(!on){bake();$('dp').textContent=cut?tip2():$('dp').textContent}};
 $('fpt').onclick=()=>{const on=!draft;if(on&&!pts)return;mode(on&&'pts')};

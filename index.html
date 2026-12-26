@@ -3,7 +3,7 @@
 <meta name="description" content="Inventario de ropa de bebé: talles, cantidades, ocasión de uso y un vestidor para armar outfits.">
 <meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2f1539">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png"><meta name="apple-mobile-web-app-title" content="Inventario">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="css/app.css?v=efd1ce82"></head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="css/app.css?v=f6c31c91"></head><body>
 <div id="carga"><p id="cargat">Cargando…</p><button id="cargar2" hidden>Volver a cargar</button></div>
 <script>
 // Si algo no arranca (archivos viejos guardados por el navegador, mala conexión), renueva los archivos una vez y, si sigue igual, avisa
@@ -36,10 +36,12 @@ q('cargar2').onclick=renovar;addEventListener('error',e=>{if(e.target.tagName!==
 </main></div>
 <div id="ghost"></div><div id="toast" role="status" popover="manual"></div><input id="file" type="file" accept="image/*" tabindex="-1" aria-label="Foto">
 <dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate><div class="tit"><h2 id="dt" tabindex="-1" autofocus></h2><button type="button" id="fno" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p id="dp" role="status"></p>
-<div class="fg"><div class="ph"><svg id="prev" viewBox="60 190 280 300"></svg><canvas id="ed" hidden></canvas>
+<div class="fg"><div class="ph"><img id="limpia" alt="Foto de la prenda sin fondo" hidden><canvas id="ed" hidden></canvas>
 <div class="row" id="brush" hidden><button type="button" id="bdel" aria-pressed="true">Borrar</button><button type="button" id="badd" aria-pressed="false">Recuperar</button></div>
-<button type="button" class="sec" id="foto">Agregar foto</button><div class="row"><button type="button" class="sec" id="fpt">Ajustar puntos</button><button type="button" class="sec" id="fix">Corregir recorte</button></div>
-<div id="ajuste"><label for="fsize">Tamaño<input id="fsize" type="range" min="50" max="170" value="100"></label><label for="fy">Altura<input id="fy" type="range" min="-60" max="60" value="0"></label><div class="gira"><label for="frot">Girar</label><input id="frot" type="range" min="-180" max="180" value="0"><button type="button" class="sec" id="g90" aria-label="Girar 90 grados">90°</button></div></div></div>
+<div class="row"><button type="button" class="sec" id="foto">Agregar foto</button><button type="button" class="sec" id="fix">Corregir recorte</button></div>
+<div id="ajuste"><div class="gira"><label for="frot">Girar</label><input id="frot" type="range" min="-180" max="180" value="0"><button type="button" class="sec" id="g90" aria-label="Girar 90 grados">90°</button></div></div>
+<details id="vest" open><summary id="vs">Cómo queda en el vestidor</summary><svg id="prev" viewBox="60 190 280 300"></svg><button type="button" class="sec" id="fpt">Ajustar puntos</button>
+<label for="fsize">Tamaño<input id="fsize" type="range" min="50" max="170" value="100"></label><label for="fy">Altura<input id="fy" type="range" min="-60" max="60" value="0"></label></details></div>
 <div class="fs" id="campos"><label class="w" for="fname">Nombre<input type="text" id="fname" maxlength="60" autocomplete="off" placeholder="Ej.: Body de ositos"></label>
 <label class="w" for="ftipo">Tipo<select id="ftipo"></select></label>
 <label for="ftalle">Talle<select id="ftalle"></select></label>
@@ -61,4 +63,4 @@ q('cargar2').onclick=renovar;addEventListener('error',e=>{if(e.target.tagName!==
 <dialog id="sdlg" aria-labelledby="sh"><h2 id="sh" tabindex="-1" autofocus>Sugerencias de hoy</h2><div id="occ" class="ch"></div><p id="sl"></p>
 <label for="stemp" class="man"><span id="stl"></span><input id="stemp" type="range" min="2" max="36"></label><label for="swind" class="man chk"><input id="swind" type="checkbox">Hay viento</label>
 <div id="out"></div><p class="mut">Son reglas orientativas. Tocale el pecho o la nuca: si está transpirado o muy caliente, sacale una capa.</p><div class="end"><button class="sec" id="sno">Cerrar</button><button id="smore" class="go">Otras ideas</button></div></dialog>
-<script src="lib/supabase.js?v=41d8bb73"></script><script src="js/dibujo.js?v=82cdeb72"></script><script src="js/datos.js?v=f991c2eb"></script><script src="js/foto.js?v=825ab607"></script><script src="js/vestidor.js?v=08666af9"></script><script src="js/inventario.js?v=b16a65d7"></script></body></html>
+<script src="lib/supabase.js?v=41d8bb73"></script><script src="js/dibujo.js?v=25d4b676"></script><script src="js/datos.js?v=0babeff7"></script><script src="js/foto.js?v=ad2ab79f"></script><script src="js/vestidor.js?v=08666af9"></script><script src="js/inventario.js?v=0e7a23a2"></script></body></html>
