@@ -41,12 +41,12 @@ function art(g){
 
 // El cuerpo se afina debajo de la ropa y la cabeza se recorta detrás del sombrero, para que no asomen por los costados
 const alto=g=>+(/<image[^>]* y="([-\d.]+)"/.exec(art(g))?.[1]??0);
-function baby(L=[]){const has=(...t)=>L.find(g=>t.includes(g.t)),arriba=has('bodyC','bodyL','ent','abr'),largo=has('bodyL','ent','abr'),pierna=has('pan','ent'),bajo=has('pan','sho','ent')||L.find(g=>!g.img&&g.t.startsWith('body')),pie=has('zap','med','ent'),gorro=has('gor','som'),B=largo?26:34,P=pierna?34:44,fx=pie?25:29,cb='h'+(uid++);
+function baby(L=[]){const has=(...t)=>L.find(g=>t.includes(g.t)),arriba=has('bodyC','bodyL','ent','abr'),largo=has('bodyL','ent','abr'),pierna=has('pan','ent'),bajo=has('pan','sho','ent')||L.find(g=>g.t.startsWith('body')&&(!g.img||g.tipo.startsWith('body'))),pie=has('zap','med','ent'),gorro=has('gor','som'),B=largo?26:34,P=pierna?34:44,fx=pie?25:29,cb='h'+(uid++);
  const corte=!gorro?'':gorro.t==='gor'?(gorro.img?'':'M-50 84H450V560H-50Z'):gorro.img?`M-50 ${104+gorro.y}H450V560H-50Z`:'M-50 122H78Q200 86 322 122H450V560H-50Z';
  const s=SKIN,h=HAIR,limb=(p,w)=>`<path d="${p}" stroke="#3a1d2e" stroke-opacity=".35" stroke-width="${w+4}" stroke-linecap="round"/><path d="${p}" stroke="${s}" stroke-width="${w}" stroke-linecap="round"/>`;
  return `<ellipse cx="200" cy="494" rx="122" ry="13" fill="#0003"/>${limb('M158 235L96 304',B)}${limb('M242 235L304 304',B)}<circle cx="91" cy="311" r="19" fill="${s}"/><circle cx="309" cy="311" r="19" fill="${s}"/>
 ${limb('M172 350L159 455',P)}${limb('M228 350L241 455',P)}<ellipse cx="152" cy="472" rx="${fx}" ry="${pie?15:17}" fill="${s}"/><ellipse cx="248" cy="472" rx="${fx}" ry="${pie?15:17}" fill="${s}"/>
-<path d="${arriba?'M162 212Q200 200 238 212Q246 262 248 345Q200 384 152 345Q154 262 162 212Z':'M158 212Q200 200 242 212Q264 262 260 345Q200 392 140 345Q136 262 158 212Z'}" fill="${s}"/><path d="M178 206Q200 222 222 206" stroke="#0002" stroke-width="5" fill="none"/><path d="M196 298q4 4 8 0" stroke="#0005" stroke-width="3" fill="none"/>
+<path d="${arriba||has('pan','sho')?'M162 212Q200 200 238 212Q246 262 248 345Q200 384 152 345Q154 262 162 212Z':'M158 212Q200 200 242 212Q264 262 260 345Q200 392 140 345Q136 262 158 212Z'}" fill="${s}"/><path d="M178 206Q200 222 222 206" stroke="#0002" stroke-width="5" fill="none"/><path d="M196 298q4 4 8 0" stroke="#0005" stroke-width="3" fill="none"/>
 ${bajo?'':`<path d="M138 318Q200 332 262 318L262 352Q236 356 222 378Q200 390 178 378Q164 356 138 352Z" fill="#fffdf8" stroke="#3a1d2e" stroke-opacity=".3" stroke-width="2"/><path d="M144 332h20M236 332h20" stroke="#8fc9e8" stroke-width="9" stroke-linecap="round"/>`}
 ${corte?`<clipPath id="${cb}"><path d="${corte}"/></clipPath><g clip-path="url(#${cb})">`:'<g>'}
 <circle cx="116" cy="140" r="17" fill="${s}"/><circle cx="284" cy="140" r="17" fill="${s}"/><path d="M111 137q7-5 9 5M289 137q-7-5-9 5" stroke="#0003" stroke-width="3" fill="none"/>

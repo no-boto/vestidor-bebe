@@ -54,8 +54,8 @@ bodyC:{cuello:[160,211],'puñoA':[105,254],'puñoB':[141,289],axila:[151,266],ru
 bodyL:{cuello:[160,211],'puñoA':[82,283],'puñoB':[116,316],axila:[150,270],ruedo:[137,345],c0:[200,227],c1:[200,380]},
 abr:{cuello:[157,207],'puñoA':[76,284],'puñoB':[114,322],axila:[146,276],ruedo:[133,353],c0:[200,221],c1:[200,359]},
 ent:{cuello:[160,211],'puñoA':[82,283],'puñoB':[116,316],axila:[149,272],pieA:[122,474],pieB:[186,478],c0:[200,226],c1:[200,386]},
-pan:{cintura:[134,314],pieA:[128,450],pieB:[187,450],c0:[200,321],c1:[200,381]},
-sho:{cintura:[134,314],pieA:[122,400],pieB:[191,400],c0:[200,321],c1:[200,378]}};
+pan:{cintura:[144,314],pieA:[128,450],pieB:[187,450],c0:[200,321],c1:[200,381]},
+sho:{cintura:[144,314],pieA:[122,400],pieB:[191,400],c0:[200,321],c1:[200,378]}};
 let C=null,pts=null,bx=null,sure=true,flat=false;
 const names=t=>Object.keys(T[t]).filter(k=>k[0]!=='c'||k.length>2);
 // Orden del contorno: centro arriba, lado izquierdo hacia abajo, centro abajo, lado derecho hacia arriba
