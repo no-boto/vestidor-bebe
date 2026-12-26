@@ -82,3 +82,4 @@ main.vestidor{padding:0;overflow:hidden}#s-vestidor{height:100%;max-width:none;d
 @media(max-width:360px){#foc,#occ{gap:4px}#foc button,#occ button{padding:0 8px;font-size:14px}}
 #form:has(#ed:not([hidden])) .end{display:none}
 .gira{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:0 10px}#ajuste .gira label{display:block}.gira .sec{min-height:44px;width:auto}
+.it em{display:block;font-style:normal;font-size:12px;color:var(--red)}

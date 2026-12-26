@@ -2,7 +2,7 @@
 let st={worn:[],occ:'paseo',wind:false,temp:19},tab='',hist=[],popId=null;const VK='vestidor-estado';
 try{st={...st,...JSON.parse(localStorage.getItem(VK))||{}}}catch{}
 const keep=()=>{try{localStorage.setItem(VK,JSON.stringify(st))}catch{}},by=id=>D.find(g=>g.id===id),meses=()=>edad()??6;
-const disponibles=()=>D.filter(g=>g.e==='En uso'&&!isX(g)&&!chico(g)),thumb=g=>`<svg viewBox="${BOX[g.t].map((v,i)=>i<2?v-8:v+16).join(' ')}" aria-hidden="true">${art(g)}</svg>`;
+const disponibles=()=>D.filter(g=>g.e==='En uso'&&!isX(g)),thumb=g=>`<svg viewBox="${BOX[g.t].map((v,i)=>i<2?v-8:v+16).join(' ')}" aria-hidden="true">${art(g)}</svg>`;
 function room(){const t=st.temp,wet=live?rain()||live.code>=95:t<13,gris=live&&live.code>=2,hot=!wet&&(live?!gris:t>=26),cold=wet,sky=live?.night?'#2b3a6b':hot?'#58bdf0':cold?'#9fb0c2':'#8fd0ee';
  return `<rect x="-900" y="-400" width="2200" height="1500" fill="var(--wall)"/>${Array.from({length:38},(_,i)=>`<rect x="${-900+i*58}" y="-400" width="26" height="1200" fill="var(--wall2)"/>`).join('')}
 <rect x="-900" y="440" width="2200" height="700" fill="var(--floor)"/><rect x="-900" y="432" width="2200" height="10" fill="#fff" opacity=".85"/><ellipse cx="200" cy="492" rx="215" ry="34" fill="#fff" opacity=".28"/>
@@ -30,7 +30,7 @@ function cartel(){$('tv').textContent=st.temp+'°';$('cl').textContent=live?`CAB
 const pestañas=()=>CATS.filter(c=>c!=='Extras'&&disponibles().some(g=>g.cat===c)).concat('Guardados');
 function tabs(){const L=pestañas();if(!L.includes(tab))tab=L[0];$('tabs').innerHTML=L.map(n=>`<button role="tab" aria-selected="${n===tab}" data-n="${n}">${n}</button>`).join('')}
 function items(){const e=$('items'),x=e.scrollLeft,L=looks.filter(l=>dressed(l.w).length);
- e.innerHTML=tab!=='Guardados'?disponibles().filter(g=>g.cat===tab).map(g=>`<button class="it" data-id="${g.id}" aria-pressed="${st.worn.includes(g.id)}">${thumb(g)}<span>${g.n}</span></button>`).join('')
+ e.innerHTML=tab!=='Guardados'?disponibles().filter(g=>g.cat===tab).map(g=>`<button class="it" data-id="${g.id}" aria-pressed="${st.worn.includes(g.id)}">${thumb(g)}<span>${chico(g)?'<em>Quizás chica</em>':''}${g.n}</span></button>`).join('')
  :L.map((l,i)=>`<button class="it" data-look="${l.id}" aria-pressed="${igual()?.id===l.id}" aria-label="Outfit ${i+1}: ${dressed(l.w).map(g=>g.n).join(', ')}"><svg viewBox="60 20 280 485">${baby(dressed(l.w))+vestir(l.w)}</svg><span>Outfit ${i+1}</span></button>`).join('')+(L.length?'':disponibles().length?'<p>Vestí al bebé y tocá Guardar.</p>':'<p>Acá aparece la ropa en uso.</p><button class="go" data-new>Agregar ropa</button>');e.scrollLeft=x}
 function draw(){st.worn=st.worn.filter(id=>disponibles().some(g=>g.id===id));scene();cartel();tabs();items();keep()}
 function set(ids){hist.push(st.worn);if(hist.length>40)hist.shift();st.worn=ids;draw()}
@@ -46,7 +46,7 @@ function banned(g){const t=eff();
  if(st.occ==='dormir')return['abr','gor','som','zap'].includes(g.t)||g.f==='jean'; // nada en la cabeza ni ropa rígida para dormir
  if(st.occ==='casa'&&['abr','gor','som','zap'].includes(g.t))return true;
  return(g.t==='gor'&&t>=18)||(g.t==='som'&&t<22)||(g.f==='polar'&&t>=22)||(g.t==='sho'&&t<22)||(g.t==='zap'&&meses()<9)||(g.t==='abr'&&t>=24)||(g.t==='bodyL'&&t>=26)||(g.t==='med'&&t>=26&&meses()<9)}
-function suggest(jit){const t=eff(),[a,b]=range(t),ok=disponibles().filter(g=>!banned(g)),k=(...x)=>ok.filter(g=>x.includes(g.t)).sort(()=>Math.random()-.5).slice(0,x[0]==='bodyC'?14:x[0]==='ent'||x[0]==='pan'?10:4),va=OCDB[st.occ],base=k('ent').map(g=>[g]);
+function suggest(jit){const t=eff(),[a,b]=range(t),ok=disponibles().filter(g=>!banned(g)&&!chico(g)),k=(...x)=>ok.filter(g=>x.includes(g.t)).sort(()=>Math.random()-.5).slice(0,x[0]==='bodyC'?14:x[0]==='ent'||x[0]==='pan'?10:4),va=OCDB[st.occ],base=k('ent').map(g=>[g]);
  for(const x of k('bodyC','bodyL')){for(const y of k('pan','sho'))base.push([x,y]);if(t>=26)base.push([x])}
  const res=[],opt=x=>[null,...x];
  for(const m of base)for(const abr of opt(k('abr')))for(const me of opt(k('med')))for(const z of opt(k('zap')))for(const ca of opt(k('gor','som'))){

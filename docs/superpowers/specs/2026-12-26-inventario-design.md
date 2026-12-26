@@ -9,7 +9,7 @@
 - **Resumen:** cuánta ropa hay del talle actual y del próximo, sin objetivos, y ropa que quizás ya quedó chica.
 - **Inventario:** listado con búsqueda y filtros por categoría, talle, ocasión y estado. Suma y resta de cantidades sin abrir la ficha.
 - **Ficha:** nombre, tipo, talle, cantidad, tela, ocasión, abrigo, estado, color, estampado, lugar, notas y foto opcional.
-- **Vestidor:** solo ropa en uso y que no sea de un talle ya superado. Sugerencias por reglas según clima, edad y ocasión.
+- **Vestidor:** toda la ropa en uso; la de un talle ya superado lleva un aviso y no entra en las sugerencias, que salen de reglas según clima, edad y ocasión.
 
 ## Decisiones
 
