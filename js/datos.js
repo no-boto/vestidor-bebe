@@ -1,5 +1,4 @@
 // Datos: cuenta, prendas, outfits, ajustes y fotos en Supabase. La clave es pública; el acceso lo controlan las políticas de la base
-const enlace=location.hash,SITIO=location.origin+location.pathname;
 const sb=supabase.createClient('https://jmqtzqpqwqpwjpuoihnz.supabase.co','sb_publishable_Irp6A6XT1k07z5HTu-QriA_ZChx3q7K');
 const CATS=['Bodies','Remeras','Enteritos','Pantalones','Abrigos','Medias','Calzado','Gorros','Extras'];
 // tipo: [nombre, categoría, silueta]
@@ -25,7 +24,7 @@ const verFoto=async p=>urls[p]??=URL.createObjectURL(await archivo(p));
 async function subir(b){const p=`${hogar.id}/${crypto.randomUUID()}.${b.type.split('/')[1]}`;await ok(sb.storage.from('fotos').upload(p,b,{contentType:b.type}));try{await(await caches.open('inventario-fotos')).put('/f/'+p,new Response(b))}catch{}return p}
 const tirar=l=>{l=l.filter(Boolean);if(l.length){sb.storage.from('fotos').remove(l).catch(()=>{});caches.open('inventario-fotos').then(c=>l.forEach(p=>c.delete('/f/'+p))).catch(()=>{})}};
 let turno=0;
-async function cargar(){const n=++turno,[h,p,o,a]=await Promise.all([ok(sb.from('hogares').select('id,codigo').single()),ok(sb.from('prendas').select('*').order('creado',{ascending:false})),ok(sb.from('outfits').select('id,prendas').order('creado')),ok(sb.from('ajustes').select('nacimiento,objetivos').maybeSingle())]);
+async function cargar(){const n=++turno,[h,p,o,a]=await Promise.all([ok(sb.from('hogares').select('id').single()),ok(sb.from('prendas').select('*').order('creado',{ascending:false})),ok(sb.from('outfits').select('id,prendas').order('creado')),ok(sb.from('ajustes').select('nacimiento,objetivos').maybeSingle())]);
  if(n!==turno)return;hogar=h;D=p.map(deFila);looks=o.map(x=>({id:x.id,w:x.prendas}));ajustes=a||{nacimiento:null,objetivos:{}};
  for(const g of D)if(urls[g.foto])g.img=urls[g.foto];todo();
  const f=D.filter(g=>g.foto&&!g.img);let i=0,mal=0;await Promise.all(Array.from({length:6},async()=>{while(i<f.length&&n===turno){const g=f[i++];try{g.img=await verFoto(g.foto)}catch{mal++}if(i%12===0)todo()}}));if(n===turno&&f.length)todo();if(mal)decir('No pude bajar '+mal+(mal===1?' foto.':' fotos.'))}

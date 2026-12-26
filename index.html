@@ -4,10 +4,8 @@
 <meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2f1539">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png"><meta name="apple-mobile-web-app-title" content="Inventario">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="css/app.css"></head><body>
-<div id="s-entrar" hidden><form id="eform"><h1>Inventario del bebé</h1><div class="ch"><button type="button" id="bent">Entrar</button><button type="button" id="balta">Crear cuenta</button></div>
-<label for="mail">Correo<input type="email" id="mail" autocomplete="email" required></label><label for="clave">Contraseña<input type="password" id="clave" minlength="6" required></label>
-<label for="codigo" id="lcod">Código de invitación, si tenés<input type="text" id="codigo" autocomplete="off" autocapitalize="characters" maxlength="12"></label>
-<p id="ep" role="status"></p><button class="go" id="entrar">Entrar</button><button type="button" class="link" id="olvide">Olvidé mi contraseña</button></form></div>
+<div id="s-entrar" hidden><form id="eform"><h1>Inventario del bebé</h1><label for="usuario">Usuario<input type="text" id="usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label for="clave">Contraseña<input type="password" id="clave" autocomplete="current-password" required></label>
+<p id="ep" role="status"></p><button class="go" id="entrar">Entrar</button></form></div>
 <div id="app" hidden><nav aria-label="Secciones"><b>Inventario<br>del bebé</b>
 <a href="#resumen"><svg viewBox="0 0 24 24"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>Resumen</a>
 <a href="#inventario"><svg viewBox="0 0 24 24"><path d="M8 4 3 8l3 4 2-1v9h8v-9l2 1 3-4-5-4q-4 3-8 0Z"/></svg>Inventario</a>
@@ -44,7 +42,6 @@
 <div class="end"><button type="button" class="sec" id="fdel">Eliminar</button><button type="button" class="sec" id="fno">Cancelar</button><button class="go" id="fok">Guardar</button></div></form></dialog>
 <dialog id="adlg" aria-labelledby="at"><form id="aform" novalidate><h2 id="at" tabindex="-1" autofocus>Ajustes</h2><p id="ap" role="status"></p><label for="nac">Fecha de nacimiento del bebé<input type="date" id="nac"></label>
 <h3>Cuánto querés tener por talle</h3><p class="mut">Dejá vacío lo que no quieras controlar.</p><div class="fs" id="metas"></div>
-<h3>Invitar a otra persona</h3><p class="mut">Pasale este código para que cree su cuenta. Sirve una vez y después cambia.</p><div class="cod"><code id="cod"></code><button type="button" class="sec" id="copiar">Copiar</button></div>
 <h3>Tu cuenta</h3><div class="cod"><span id="quien"></span><button type="button" class="sec" id="salir">Cerrar sesión</button></div><button type="button" class="link" id="otra">Cambiar contraseña</button>
 <div class="end"><button type="button" class="sec" id="ano">Cancelar</button><button class="go">Guardar</button></div></form></dialog>
 <dialog id="cdlg" aria-labelledby="ct"><form id="cform"><h2 id="ct">Nueva contraseña</h2><p id="cp" role="status"></p><label for="nueva">Al menos 6 caracteres<input type="password" id="nueva" minlength="6" autocomplete="new-password" required></label><div class="end"><button type="button" class="sec" id="cno">Cancelar</button><button class="go">Guardar</button></div></form></dialog>

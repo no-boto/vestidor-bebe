@@ -2,7 +2,7 @@
 
 **Para qué.** Controlar cuánta ropa hay, de qué talle y para qué ocasión. El vestidor es un complemento que usa lo ya cargado.
 
-**Quiénes.** Dos personas, cada una con su cuenta, sobre el mismo inventario. La primera cuenta lo abre; la otra entra con un código de un solo uso.
+**Quiénes.** Dos personas, cada una con su cuenta, sobre el mismo inventario. Entran con usuario y contraseña; las cuentas se crean a mano en Supabase y no hay registro en la app.
 
 ## Pantallas
 

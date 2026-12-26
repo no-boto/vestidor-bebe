@@ -66,9 +66,9 @@ $('fdel').onclick=async()=>{const b=$('fdel');if(b.textContent==='Eliminar'){b.t
 // Ajustes
 const METAS=Object.keys(UNA).filter(c=>c!=='Calzado');
 $('metas').innerHTML=METAS.map(c=>`<label>${c}<input type="number" id="o-${c}" min="0" max="99" inputmode="numeric" placeholder="0"></label>`).join('');
-function abrirAjustes(){$('nac').value=ajustes.nacimiento||'';for(const c of METAS)$('o-'+c).value=ajustes.objetivos[c]||'';$('cod').textContent=hogar.codigo;$('quien').textContent=yo.email;$('ap').textContent='';$('adlg').showModal();$('adlg').scrollTop=0}
+function abrirAjustes(){$('nac').value=ajustes.nacimiento||'';for(const c of METAS)$('o-'+c).value=ajustes.objetivos[c]||'';$('quien').textContent=yo.user_metadata?.nombre||'';$('ap').textContent='';$('adlg').showModal();$('adlg').scrollTop=0}
 $('aform').onsubmit=async e=>{e.preventDefault();const o={};for(const c of METAS){const n=Math.max(0,Math.min(99,Math.round(+$('o-'+c).value)||0));if(n)o[c]=n}try{await guardarAjustes({nacimiento:$('nac').value||null,objetivos:o});$('adlg').close();todo()}catch(x){$('ap').textContent=motivo(x);$('adlg').scrollTop=0}};
-$('ano').onclick=()=>$('adlg').close();$('copiar').onclick=async()=>{try{await navigator.clipboard.writeText(hogar.codigo);$('copiar').textContent='Copiado'}catch{$('copiar').textContent='Copialo a mano'}setTimeout(()=>$('copiar').textContent='Copiar',2000)};
+$('ano').onclick=()=>$('adlg').close();
 $('salir').onclick=async()=>{await sb.auth.signOut({scope:'local'});try{await caches.delete('inventario-fotos');localStorage.removeItem(VK)}catch{}location.reload()};
 
 // Prendas cargadas con la versión anterior, guardadas solo en este teléfono
@@ -93,22 +93,17 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.don){const g=f(d.don);b.disabled=true;try{await cambiar(g,{estado:'Para donar'});todo()}catch(x){b.disabled=false;fallo(x)}}});
 
 // Cuenta
-let alta=false;
-const modo=v=>{alta=v;$('bent').setAttribute('aria-pressed',!v);$('balta').setAttribute('aria-pressed',v);$('lcod').hidden=!v;$('olvide').hidden=v;$('entrar').textContent=v?'Crear cuenta':'Entrar';$('clave').autocomplete=v?'new-password':'current-password';$('ep').textContent=v?'La primera cuenta abre el inventario. Si te invitaron, sumá el código.':''};
-$('bent').onclick=()=>modo(false);$('balta').onclick=()=>modo(true);
-$('eform').onsubmit=async e=>{e.preventDefault();const b=$('entrar'),email=$('mail').value.trim(),password=$('clave').value;b.disabled=true;$('ep').textContent='';
- try{if(alta){const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:SITIO,data:{codigo:$('codigo').value.trim()}}});if(error)throw error;if(!data.session){modo(false);$('ep').textContent='Cuenta creada. Confirmala desde el correo que te llegó y después entrá.'}}
-  else{const{error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}}
- catch(x){console.warn(x);const m=x.message||'';$('ep').textContent=/Invalid login/i.test(m)?'El correo o la contraseña no coinciden.':/not confirmed/i.test(m)?'Falta confirmar la cuenta desde el correo que te llegó.':/Database error/i.test(m)?'No pude crear la cuenta. Si el inventario ya existe, necesitás un código de invitación vigente.':/already registered/i.test(m)?'Ese correo ya tiene cuenta. Tocá Entrar.':/password/i.test(m)?'La contraseña necesita al menos 6 caracteres.':/rate limit|not authorized/i.test(m)?'Supabase no pudo mandar el correo de confirmación. Desactivá "Confirm email" en su panel.':'No pude conectarme. Probá de nuevo.'}
- b.disabled=false};
-$('olvide').onclick=async()=>{const m=$('mail');if(!m.value||!m.checkValidity()){$('ep').textContent='Escribí tu correo arriba y volvé a tocar.';m.focus();return}const{error}=await sb.auth.resetPasswordForEmail(m.value.trim(),{redirectTo:SITIO});if(error)console.warn(error);$('ep').textContent=error?'No pude mandar el correo. Probá más tarde.':'Si hay una cuenta con ese correo, te llega un enlace para cambiar la contraseña.'};
+// Supabase identifica las cuentas por correo: cada usuario tiene uno interno que no existe ni recibe mensajes
+const interno=u=>u.trim().toLowerCase()+'@inventario.invalid';
+$('eform').onsubmit=async e=>{e.preventDefault();const b=$('entrar');b.disabled=true;$('ep').textContent='';
+ const{error}=await sb.auth.signInWithPassword({email:interno($('usuario').value),password:$('clave').value});b.disabled=false;
+ if(error){console.warn(error);const m=error.message||'';$('ep').textContent=/Invalid login|validate email/i.test(m)?'El usuario o la contraseña no coinciden.':/rate limit/i.test(m)?'Demasiados intentos. Esperá unos minutos.':'No pude conectarme. Probá de nuevo.'}else $('clave').value=''};
 const pedirClave=()=>{$('nueva').value='';$('cp').textContent='';if(!$('cdlg').open)$('cdlg').showModal()};
 $('otra').onclick=()=>{$('adlg').close();pedirClave()};$('cno').onclick=()=>$('cdlg').close();
 $('cform').onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.updateUser({password:$('nueva').value});if(error){console.warn(error);$('cp').textContent=/different/i.test(error.message)?'Tiene que ser distinta de la actual.':'No pude cambiarla. Probá de nuevo.'}else{$('cdlg').close();decir('Contraseña cambiada')}};
-let recupera=/type=recovery/.test(enlace);
-async function entrar(s){if(s&&recupera){recupera=false;pedirClave()}if(!s){yo=null;$('s-entrar').hidden=false;$('app').hidden=true;return}if(yo?.id===s.user.id)return;yo=s.user;$('s-entrar').hidden=true;$('app').hidden=false;ver();$('find').textContent='Cargando…';await recargar();verViejo()}
+async function entrar(s){if(!s){yo=null;$('s-entrar').hidden=false;$('app').hidden=true;return}if(yo?.id===s.user.id)return;yo=s.user;$('s-entrar').hidden=true;$('app').hidden=false;ver();$('find').textContent='Cargando…';await recargar();verViejo()}
 let ultima=0;async function recargar(){ultima=Date.now();try{await cargar()}catch(e){console.warn(e);if(!hogar)$('find').textContent='No pude abrir el inventario';decir('No pude actualizar los datos. Revisá la conexión.')}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!yo)return;if(!live||Date.now()-live.at>3e5)clima();if(!$('dlg').open&&!$('adlg').open&&Date.now()-ultima>15e3)recargar()});
 $('ftipo').innerHTML=CATS.map(c=>`<optgroup label="${c}">${Object.keys(TIPOS).filter(k=>TIPOS[k][1]===c).map(k=>`<option value="${k}">${TIPOS[k][0]}</option>`).join('')}</optgroup>`).join('');
 $('fc').innerHTML=op(CATS,'Categoría');$('ft').innerHTML=op([],'Talle');$('fo').innerHTML=op(OCAS,'Ocasión');$('fe').innerHTML=op(EST,'Estado');$('ffab').innerHTML=op(TELAS,'Sin indicar');$('fest').innerHTML=op(EST);$('fcol').innerHTML=op([...Object.keys(COLORES),'Varios'],'Sin indicar');
-modo(false);if(/error_code=/.test(enlace))$('ep').textContent='Ese enlace ya no sirve. Pedí uno nuevo.';sb.auth.onAuthStateChange((ev,s)=>setTimeout(()=>entrar(s),0));
+sb.auth.onAuthStateChange((ev,s)=>setTimeout(()=>entrar(s),0));
