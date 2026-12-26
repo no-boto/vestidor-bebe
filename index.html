@@ -3,7 +3,16 @@
 <meta name="description" content="Inventario de ropa de bebé: talles, cantidades, ocasión de uso y un vestidor para armar outfits.">
 <meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2f1539">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png"><meta name="apple-mobile-web-app-title" content="Inventario">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="css/app.css"></head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="css/app.css?v=2530b948"></head><body>
+<div id="carga"><p id="cargat">Cargando…</p><button id="cargar2" hidden>Volver a cargar</button></div>
+<script>
+// Si algo no arranca (archivos viejos guardados por el navegador, mala conexión), renueva los archivos una vez y, si sigue igual, avisa
+(()=>{const q=i=>document.getElementById(i);let ya=false,yendo=false;
+const renovar=async()=>{if(yendo)return;yendo=true;const l=[...document.querySelectorAll('script[src],link[href^="css"]')].map(e=>e.src||e.href);await Promise.race([Promise.allSettled([location.pathname,...l].map(u=>fetch(u,{cache:'reload'}))),new Promise(r=>setTimeout(r,15000))]);location.reload()};
+const falla=()=>{if(ya||yendo)return;let vez='1';try{vez=sessionStorage.getItem('renovado');sessionStorage.setItem('renovado','1')}catch{}if(!vez)return renovar();q('cargat').textContent='No pudo abrir. Revisá la conexión y volvé a cargar.';q('cargar2').hidden=false};
+window.arranco=()=>{ya=true;q('carga').hidden=true;try{sessionStorage.removeItem('renovado')}catch{}};
+q('cargar2').onclick=renovar;addEventListener('error',e=>{if(e.target.tagName!=='LINK')falla()},true);setTimeout(falla,12000)})();
+</script>
 <div id="s-entrar" hidden><form id="eform"><h1>Inventario del bebé</h1><label for="usuario">Usuario<input type="text" id="usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label for="clave">Contraseña<input type="password" id="clave" autocomplete="current-password" required></label>
 <p id="ep" role="status"></p><button class="go" id="entrar">Entrar</button></form></div>
 <div id="app" hidden><nav aria-label="Secciones"><b>Inventario<br>del bebé</b>
@@ -48,4 +57,4 @@
 <dialog id="sdlg" aria-labelledby="sh"><h2 id="sh" tabindex="-1" autofocus>Sugerencias de hoy</h2><div id="occ" class="ch"></div><p id="sl"></p>
 <label for="stemp" class="man"><span id="stl"></span><input id="stemp" type="range" min="2" max="36"></label><label for="swind" class="man chk"><input id="swind" type="checkbox">Hay viento</label>
 <div id="out"></div><p class="mut">Son reglas orientativas. Tocale el pecho o la nuca: si está transpirado o muy caliente, sacale una capa.</p><div class="end"><button class="sec" id="sno">Cerrar</button><button id="smore" class="go">Otras ideas</button></div></dialog>
-<script src="lib/supabase.js"></script><script src="js/dibujo.js"></script><script src="js/datos.js"></script><script src="js/foto.js"></script><script src="js/vestidor.js"></script><script src="js/inventario.js"></script></body></html>
+<script src="lib/supabase.js?v=41d8bb73"></script><script src="js/dibujo.js?v=ecdceae6"></script><script src="js/datos.js?v=e4a9d9da"></script><script src="js/foto.js?v=190bc4e7"></script><script src="js/vestidor.js?v=8e535827"></script><script src="js/inventario.js?v=af2c5b26"></script></body></html>

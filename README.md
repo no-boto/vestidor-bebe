@@ -14,6 +14,8 @@ Para probarlo en una computadora:
 python3 -m http.server 8000
 ```
 
+Después de cambiar `css/`, `js/` o `lib/`, correr `./version.sh`: marca los archivos con una versión nueva para que ningún navegador use una copia vieja.
+
 ## Archivos
 
 | Archivo | Qué es |

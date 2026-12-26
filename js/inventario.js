@@ -101,7 +101,7 @@ $('eform').onsubmit=async e=>{e.preventDefault();const b=$('entrar');b.disabled=
 const pedirClave=()=>{$('nueva').value='';$('cp').textContent='';if(!$('cdlg').open)$('cdlg').showModal()};
 $('otra').onclick=()=>{$('adlg').close();pedirClave()};$('cno').onclick=()=>$('cdlg').close();
 $('cform').onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.updateUser({password:$('nueva').value});if(error){console.warn(error);$('cp').textContent=/different/i.test(error.message)?'Tiene que ser distinta de la actual.':'No pude cambiarla. Probá de nuevo.'}else{$('cdlg').close();decir('Contraseña cambiada')}};
-async function entrar(s){if(!s){yo=null;$('s-entrar').hidden=false;$('app').hidden=true;return}if(yo?.id===s.user.id)return;yo=s.user;$('s-entrar').hidden=true;$('app').hidden=false;ver();$('find').textContent='Cargando…';await recargar();verViejo()}
+async function entrar(s){arranco();if(!s){yo=null;$('s-entrar').hidden=false;$('app').hidden=true;return}if(yo?.id===s.user.id)return;yo=s.user;$('s-entrar').hidden=true;$('app').hidden=false;ver();$('find').textContent='Cargando…';await recargar();verViejo()}
 let ultima=0;async function recargar(){ultima=Date.now();try{await cargar()}catch(e){console.warn(e);if(!hogar)$('find').textContent='No pude abrir el inventario';decir('No pude actualizar los datos. Revisá la conexión.')}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!yo)return;if(!live||Date.now()-live.at>3e5)clima();if(!$('dlg').open&&!$('adlg').open&&Date.now()-ultima>15e3)recargar()});
 $('ftipo').innerHTML=CATS.map(c=>`<optgroup label="${c}">${Object.keys(TIPOS).filter(k=>TIPOS[k][1]===c).map(k=>`<option value="${k}">${TIPOS[k][0]}</option>`).join('')}</optgroup>`).join('');

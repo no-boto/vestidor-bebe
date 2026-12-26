@@ -69,3 +69,4 @@ main.vestidor{padding:0;overflow:hidden}#s-vestidor{height:100%;max-width:none;d
 
 .link{min-height:44px;font-weight:600;text-decoration:underline;color:var(--mut)}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+#carga{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;font-weight:600}#carga button{min-height:46px;padding:0 20px;border-radius:10px;background:var(--sun);color:#2a1433;font-weight:700}
