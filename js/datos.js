@@ -9,13 +9,15 @@ const COLORES={Blanco:'#f7f3ea',Crudo:'#ecdcb9',Gris:'#b0b3b9',Negro:'#35313a',R
 let D=[],looks=[],ajustes={nacimiento:null},hogar=null,yo=null;
 const limpio=t=>String(t).replace(/[<>&"]/g,'').trim(),ok=async q=>{const{data,error}=await q;if(error)throw error;return data};
 const edad=()=>{if(!ajustes.nacimiento)return null;const[a,m,d]=ajustes.nacimiento.split('-').map(Number),h=new Date();return Math.max(0,(h.getFullYear()-a)*12+h.getMonth()+1-m-(h.getDate()<d?1:0))};
-const chico=g=>!isX(g)&&!!TALLES[g.s]&&edad()!==null&&edad()>TALLES[g.s][1];
+// Fecha local, no UTC. Una prenda marcada "todavía le queda" no vuelve a avisar hasta la fecha guardada en `queda`
+const fecha=(dias=0)=>{const d=new Date();d.setDate(d.getDate()+dias);return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
+const chico=g=>!isX(g)&&!(g.queda>=fecha())&&!!TALLES[g.s]&&edad()!==null&&edad()>TALLES[g.s][1];
 const peso=(t,a)=>EX.includes(t)?0:Math.max(0,{bodyC:1,bodyL:2,ent:3,pan:2,sho:1,abr:3,med:1,zap:1,gor:1,som:0}[t]+(a==='Abrigado'?{ent:3,abr:1,pan:1,bodyL:1}[t]??0:a==='Fresco'&&/^(ent|abr|bodyL|pan)$/.test(t)?-1:0));
 
 // Fila de la base <-> prenda que usan el dibujo y las reglas
 function deFila(r){const t=TIPOS[r.tipo][2],c=r.calce||{},claro=parseInt(r.color_hex.slice(1),16)>0xb0b0b0;
- return{id:r.id,n:limpio(r.nombre),tipo:r.tipo,cat:TIPOS[r.tipo][1],t,s:r.talle,q:r.cantidad,f:r.tela.toLowerCase(),tela:r.tela,oc:r.ocasiones,ab:r.abrigo,e:r.estado,col:r.color,c:r.color_hex,p:r.estampado,d:claro?'#4d79b5':'#fff',lu:r.lugar,no:r.notas,foto:r.foto,original:r.original,mascara:r.mascara,recorte:r.recorte,dibujo:r.dibujo,db:c.db||null,w:peso(t,r.abrigo),r:c.r||1,bx:c.bx||null,k:c.k||100,y:c.y||0,o:c.o??/^rem/.test(r.tipo),rot:c.rot||0,pts:c.pts||null}}
-const aFila=g=>({nombre:limpio(g.n).slice(0,60)||TIPOS[g.tipo][0],tipo:g.tipo,talle:g.s,cantidad:g.q,tela:g.tela,ocasiones:g.oc,abrigo:g.ab,estado:g.e,color:g.col,color_hex:g.c,estampado:g.p,lugar:g.lu,notas:g.no,foto:g.foto||null,original:g.original||null,mascara:g.mascara||null,recorte:g.recorte||null,dibujo:g.dibujo||null,calce:{db:g.dibujo?g.db:null,r:g.r,bx:g.bx,k:g.k,y:g.y,o:g.o,rot:g.rot,pts:g.pts}});
+ return{id:r.id,n:limpio(r.nombre),tipo:r.tipo,cat:TIPOS[r.tipo][1],t,s:r.talle,q:r.cantidad,f:r.tela.toLowerCase(),tela:r.tela,oc:r.ocasiones,ab:r.abrigo,e:r.estado,col:r.color,c:r.color_hex,p:r.estampado,d:claro?'#4d79b5':'#fff',lu:r.lugar,no:r.notas,foto:r.foto,original:r.original,mascara:r.mascara,recorte:r.recorte,dibujo:r.dibujo,db:c.db||null,w:peso(t,r.abrigo),r:c.r||1,bx:c.bx||null,k:c.k||100,y:c.y||0,o:c.o??/^rem/.test(r.tipo),rot:c.rot||0,pts:c.pts||null,queda:c.queda||null}}
+const aFila=g=>({nombre:limpio(g.n).slice(0,60)||TIPOS[g.tipo][0],tipo:g.tipo,talle:g.s,cantidad:g.q,tela:g.tela,ocasiones:g.oc,abrigo:g.ab,estado:g.e,color:g.col,color_hex:g.c,estampado:g.p,lugar:g.lu,notas:g.no,foto:g.foto||null,original:g.original||null,mascara:g.mascara||null,recorte:g.recorte||null,dibujo:g.dibujo||null,calce:{db:g.dibujo?g.db:null,r:g.r,bx:g.bx,k:g.k,y:g.y,o:g.o,rot:g.rot,pts:g.pts,queda:g.queda||null}});
 
 // Fotos: cada archivo tiene nombre único, así que se baja una vez y queda en el teléfono
 const urls={};
@@ -39,6 +41,10 @@ async function guardarPrenda(g,nuevas={}){const k=Object.keys(nuevas).filter(x=>
  catch(e){tirar(sub);throw e}}
 async function borrarPrenda(g){await ok(sb.from('prendas').delete().eq('id',g.id));turno++;D=D.filter(x=>x.id!==g.id);tirar([g.foto,g.original,g.mascara,g.recorte,g.dibujo])}
 async function cambiar(g,c){await ok(sb.from('prendas').update(c).eq('id',g.id));if(c.estado)g.e=c.estado}
+async function marcarQueda(g,hasta){await cambiar(g,{calce:aFila({...g,queda:hasta}).calce});g.queda=hasta}
+// Pasa n unidades a otro estado en una prenda aparte. Las fotos se copian: cada prenda borra las suyas
+async function separar(g,n,e){const a={};await Promise.all(['foto','original','mascara','recorte','dibujo'].filter(k=>g[k]).map(async k=>{a[k]=await archivo(g[k])}));
+ const d=await guardarPrenda({...g,id:null,foto:null,original:null,mascara:null,recorte:null,dibujo:null,q:n,e},a);try{await sumar(g,-n)}catch(x){await borrarPrenda(d).catch(()=>{});throw x}return d}
 const sumar=async(g,d)=>{g.q=await ok(sb.rpc('sumar',{prenda:g.id,delta:d}))};
 async function guardarOutfit(w){const r=await ok(sb.from('outfits').insert({prendas:w}).select('id,prendas').single());looks.push({id:r.id,w:r.prendas})}
 async function borrarOutfit(id){await ok(sb.from('outfits').delete().eq('id',id));looks=looks.filter(l=>l.id!==id)}

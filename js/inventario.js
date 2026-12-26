@@ -5,38 +5,46 @@ const op=(l,f)=>(f!==undefined?`<option value="">${f}</option>`:'')+l.map(x=>`<o
 let td=0;const decir=(t,volver)=>{const e=$('toast');e.textContent=t;if(volver){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=()=>{callar();volver()};e.append(b)}callar();e.showPopover?.();e.classList.add('si');td=setTimeout(callar,volver?8000:4000)},callar=()=>{clearTimeout(td);const e=$('toast');e.classList.remove('si');if(e.matches(':popover-open'))e.hidePopover()};
 const motivo=e=>!navigator.onLine||/fetch|network|load failed/i.test(e?.message)?'No hay conexión. Probá de nuevo.':'No se pudo guardar. Probá de nuevo.';
 const fallo=e=>{console.warn(e);decir(motivo(e))};
-const todo=()=>{if(sinDatos&&hogar){sinDatos=false;ver()}resumen();ropa();draw()};
+// Al redibujar una lista, el foco vuelve al mismo botón
+const conFoco=f=>{const a=document.activeElement,c=a?.closest?.('#list,#items,#tabs,#lch,#na,#np,#occ,#foc,#chips'),s=c&&Object.entries(a.dataset).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join('');f();if(s&&!a.isConnected){let n=c.querySelector(s);if(n?.disabled)n=n.parentElement.querySelector('button:not(:disabled)');n?.focus({preventScroll:true})}};
+const todo=()=>{if(sinDatos&&hogar){sinDatos=false;ver()}conFoco(()=>{resumen();ropa();draw()})};
 
 // Resumen
 const actual=()=>{const m=edad();if(m===null)return null;const k=Object.keys(TALLES).slice(1),i=k.findIndex(t=>m<TALLES[t][1]);return i<0?null:[k[i],k[i+1]]};
 const hay=(c,t)=>total(D.filter(g=>g.cat===c&&g.s===t&&g.e!=='Para donar'));
 const barras=(t,max)=>CATS.filter(c=>c!=='Extras'&&c!=='Calzado').map(c=>{const n=hay(c,t);return`<button class="need" data-c="${c}" data-t="${t}"><span>${c}</span><i><u style="width:${n/max*100}%"></u></i><span>${n}</span></button>`}).join('');
-function resumen(){const m=edad(),a=actual(),ropa=D.filter(g=>!isX(g)),x=D.filter(isX),max=Math.max(1,...CATS.flatMap(c=>(a||[]).map(t=>hay(c,t))));
- const n=a?total(ropa.filter(g=>g.s===a[0]&&g.e!=='Para donar')):0;$('find').textContent=!D.length?'Empezá a cargar la ropa':a?`${pl(n,'prenda','prendas')} en talle ${a[0]}`:`${pl(total(ropa),'prenda','prendas')} en el inventario`;
- $('tot').textContent=(D.length?`En total, ${pl(total(ropa),'prenda','prendas')}${x.length?' y '+pl(total(x),'extra','extras'):''}.`:'La foto es opcional: podés anotar solo talle y cantidad.')+(m===null?'':` El bebé tiene ${pl(m,'mes','meses')}.`);
+function resumen(){const m=edad(),a=actual(),T=D.filter(g=>g.e!=='Para donar'),don=total(D)-total(T),ropa=T.filter(g=>!isX(g)),x=T.filter(isX),max=Math.max(1,...CATS.flatMap(c=>(a||[]).map(t=>hay(c,t))));
+ const n=a?total(ropa.filter(g=>g.s===a[0])):0;$('find').textContent=!D.length?'Empezá a cargar la ropa':a?`${pl(n,'prenda','prendas')} en talle ${a[0]}`:`${pl(total(ropa),'prenda','prendas')} en el inventario`;
+ $('tot').textContent=(D.length?`En total, ${pl(total(ropa),'prenda','prendas')}${x.length?' y '+pl(total(x),'extra','extras'):''}.${don?` Aparte, ${don} para donar.`:''}`:'La foto es opcional: podés anotar solo talle y cantidad.')+(m===null?'':` El bebé tiene ${pl(m,'mes','meses')}.`);
  $('falta').hidden=m!==null;
  $('talles').hidden=!a;if(a){$('ta').textContent='Talle actual: '+a[0];$('na').innerHTML=barras(a[0],max);$('tp').parentElement.hidden=!a[1];if(a[1]){$('tp').textContent='Próximo talle: '+a[1];$('np').innerHTML=barras(a[1],max)}}
- const L=D.filter(g=>g.e==='En uso'&&chico(g));$('chicas').hidden=!L.length;$('lch').innerHTML=L.map(g=>`<div><span class="pic">${mini(g)}</span><span class="nm">${g.n}<small>${tm(g.s)}, ${g.q} en uso</small></span><button class="sec" data-don="${g.id}">Para donar</button></div>`).join('')}
+ const L=D.filter(g=>g.e==='En uso'&&chico(g));$('chicas').hidden=!L.length;$('lch').innerHTML=L.map(g=>`<div><span class="pic">${mini(g)}</span><span class="nm">${g.n}<small>${tm(g.s)}, ${g.q} en uso</small></span><button class="sec" data-chi="${g.id}" aria-label="Decidir qué hacer con ${g.n}">Decidir</button></div>`).join('')}
 
 // Listado
-const FIL=['fq','fc','ft','fo','fe'];
-function ropa(){const q=$('fq').value.toLowerCase().trim(),c=$('fc').value,t=$('ft').value,o=$('fo').value,e=$('fe').value,L=D.filter(g=>(!q||[g.n,g.col,g.lu,g.tela,TIPOS[g.tipo][0]].join(' ').toLowerCase().includes(q))&&(!c||g.cat===c)&&(!t||g.s===t)&&(!o||g.oc.includes(o))&&(!e||g.e===e)),raro=g=>g.e==='En uso'&&chico(g);
+const FIL=['fq','fc','ft','fo','fe'],sinTilde=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),TENGO='En uso o guardada';
+// Orden de talles: por edad, después el calzado por número y al final lo que no tiene
+const nTalle=s=>{const i=Object.keys(TALLES).indexOf(s);return i>=0?i:s?100+(+s||0):999},porNombre=(a,b)=>a.n.localeCompare(b.n,'es'),ORDEN={Recientes:null,Talle:(a,b)=>nTalle(a.s)-nTalle(b.s)||CATS.indexOf(a.cat)-CATS.indexOf(b.cat)||porNombre(a,b),'Categoría':(a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat)||nTalle(a.s)-nTalle(b.s)||porNombre(a,b),Nombre:porNombre};
+const ropa=()=>conFoco(listar);
+function listar(){const q=sinTilde($('fq').value).trim(),c=$('fc').value,t=$('ft').value,o=$('fo').value,e=$('fe').value,L=D.filter(g=>(!q||sinTilde([g.n,g.col,g.lu,g.tela,TIPOS[g.tipo][0]].join(' ')).includes(q))&&(!c||g.cat===c)&&(!t||g.s===t)&&(!o||g.oc.includes(o))&&(!e||(e===TENGO?g.e!=='Para donar':g.e===e))),raro=g=>g.e==='En uso'&&chico(g);
+ if(ORDEN[$('ford').value])L.sort(ORDEN[$('ford').value]);
  const ts=[...new Set(D.map(g=>g.s).filter(Boolean))].sort((a,b)=>(TALLES[a]?.[0]??99+ +a)-(TALLES[b]?.[0]??99+ +b)||a.localeCompare(b));$('ft').innerHTML=op(t&&!ts.includes(t)?[t,...ts]:ts,'Talle');$('ft').value=t;
- $('cnt').textContent=`${pl(L.length,'artículo','artículos')}, ${pl(total(L),'unidad','unidades')}`;$('clr').hidden=!(q||c||t||o||e);const nf=[c,t,o,e].filter(Boolean).length;$('masf').textContent=nf?`Filtros (${nf})`:'Filtros';$('th').hidden=!L.length;
+ $('cnt').textContent=`${pl(L.length,'artículo','artículos')}, ${pl(total(L),'unidad','unidades')}`;$('chips').innerHTML=[['fc',c],['ft',t],['fo',o],['fe',e]].filter(x=>x[1]).map(([i,v])=>`<button data-q="${i}" aria-label="Quitar filtro ${esc(v)}">${esc(v)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`).join('');$('clr').hidden=!(q||c||t||o||e);$('activos').hidden=$('clr').hidden;const nf=[c,t,o,e].filter(Boolean).length;$('masf').textContent=nf?`Filtros (${nf})`:'Filtros';$('th').hidden=!L.length;
  $('list').innerHTML=L.map(g=>{const u=g.cat+(g.lu?', '+esc(g.lu):'');return`<div class="r"><button class="pic" data-ed="${g.id}" aria-label="Editar ${g.n}">${mini(g)}</button><button class="nm" data-ed="${g.id}">${g.n}<small>${u}</small><small class="meta">${[tm(g.s),g.f].filter(Boolean).map(esc).join(', ')}${(g.s||g.f)&&(raro(g)||g.e!=='En uso')?', ':''}${raro(g)?'<span class="warn">quizás chica</span>':g.e==='En uso'?'':g.e.toLowerCase()}</small></button><span class="c tag">${esc(tm(g.s))}</span><span class="c">${esc(g.tela)}</span><span class="c">${g.oc.join(', ')}</span><span class="c tag${raro(g)?' warn':''}">${raro(g)?'Quizás chica':g.e}</span><span class="q"><button data-m="${g.id}" aria-label="Restar uno a ${g.n}"${g.q<2?' disabled':''}>−</button><b>${g.q}</b><button data-p="${g.id}" aria-label="Sumar uno a ${g.n}"${g.q>98?' disabled':''}>+</button></span></div>`}).join('')||`<p class="vacio">${D.length?'Nada coincide con esos filtros.':'Todavía no hay nada. Tocá Agregar para cargar la primera prenda.'}</p>`}
-for(const i of FIL)$(i).oninput=ropa;$('masf').onclick=()=>{const a=$('masf').getAttribute('aria-expanded')!=='true';$('masf').setAttribute('aria-expanded',a);document.querySelector('.tools').classList.toggle('abierto',a)};$('clr').onclick=()=>{for(const i of FIL)$(i).value='';ropa()};
+for(const i of FIL)$(i).oninput=ropa;$('chips').onclick=e=>{const b=e.target.closest('button');if(b){$(b.dataset.q).value='';ropa();($('chips').querySelector('button')||$('fq')).focus({preventScroll:true})}};
+$('ford').innerHTML=op(Object.keys(ORDEN));try{const o=localStorage.getItem('orden');if(o in ORDEN)$('ford').value=o}catch{}$('ford').onchange=()=>{try{localStorage.setItem('orden',$('ford').value)}catch{}ropa()};
+$('masf').onclick=()=>{const a=$('masf').getAttribute('aria-expanded')!=='true';$('masf').setAttribute('aria-expanded',a);document.querySelector('.tools').classList.toggle('abierto',a)};$('clr').onclick=()=>{for(const i of FIL)$(i).value='';ropa()};
 
 // Ficha
 // En el inventario se ve la foto real sin fondo; el dibujo y el calce son del vestidor
 const mini=g=>g.rec?`<img src="${g.rec}" alt="">`:thumb({...g,dib:null});
 let cur=null,orig=null,mNueva=false,fotoNueva=false,cut0=null,ocs=[],colAuto=false;
 const forma=()=>TIPOS[$('ftipo').value][2];
-const chips=()=>$('foc').innerHTML=OCAS.map(o=>`<button type="button" data-o="${o}" aria-pressed="${ocs.includes(o)}">${o}</button>`).join('');
+const chips=()=>conFoco(()=>{$('foc').innerHTML=OCAS.map(o=>`<button type="button" data-o="${o}" aria-pressed="${ocs.includes(o)}">${o}</button>`).join('')});
 function tallesDe(v){const o=forma()==='zap'?Array.from({length:12},(_,i)=>String(i+14)):Object.keys(TALLES);$('ftalle').innerHTML=op(v&&!o.includes(v)?[...o,v]:o,'Sin indicar');$('ftalle').value=v||''}
 const hex=()=>COLORES[$('fcol').value]||'#d9cbe0';
 // Con otra foto u otra forma de prenda, el dibujo ya no corresponde
 const sirve=()=>!!cur?.dibujo&&!fotoNueva&&forma()===cur.t;
-function deFicha(){const t=forma(),x=EX.includes(t),con=!!cut;return{...(cur||{}),...(sirve()?{}:{dibujo:null,dib:null,db:null}),n:limpio($('fname').value)||TIPOS[$('ftipo').value][0],tipo:$('ftipo').value,t,s:x?'':$('ftalle').value,q:Math.max(1,Math.min(99,Math.round(+$('fcant').value)||1)),tela:$('ffab').value,f:$('ffab').value.toLowerCase(),oc:x?[]:ocs,ab:$('fab').value,e:$('fest').value,col:$('fcol').value,c:con?avg:hex(),p:$('fpat').value,d:parseInt((con?avg:hex()).slice(1),16)>0xb0b0b0?'#4d79b5':'#fff',lu:$('flu').value.trim(),no:$('fno2').value.trim(),img:cut,r:ratio,bx,k:x?100:+$('fsize').value,y:x?0:+$('fy').value,o:$('fout').checked,rot:+$('frot').value,pts:pts?{...pts}:cur?.pts||null}}
+function deFicha(){const t=forma(),x=EX.includes(t),con=!!cut;return{...(cur||{}),...(sirve()?{}:{dibujo:null,dib:null,db:null}),n:limpio($('fname').value)||TIPOS[$('ftipo').value][0],tipo:$('ftipo').value,t,s:x?'':$('ftalle').value,q:Math.max(1,Math.min(99,Math.round(+$('fcant').value)||1)),tela:$('ffab').value,f:$('ffab').value.toLowerCase(),oc:x?[]:ocs,ab:$('fab').value,e:$('fest').value,col:$('fcol').value,c:con?avg:hex(),p:$('fpat').value,d:parseInt((con?avg:hex()).slice(1),16)>0xb0b0b0?'#4d79b5':'#fff',lu:$('flu').value.trim(),no:$('fno2').value.trim(),img:cut,r:ratio,bx,k:x?100:+$('fsize').value,y:x?0:+$('fy').value,o:$('fout').checked,rot:+$('frot').value,pts:pts?{...pts}:cur?.pts||null,queda:cur&&cur.s===$('ftalle').value?cur.queda:null}}
 function prev(){const t=forma(),x=EX.includes(t),b=BOX[t],g=deFicha();$('prev').setAttribute('viewBox',x?`${b[0]-10} ${b[1]-10} ${b[2]+20} ${b[3]+20}`:SLOT[t]==='cab'?'60 0 280 300':'60 190 280 310');$('prev').innerHTML=(x?'':baby([g]))+art(g);$('limpia').hidden=!!draft||!rec;if(rec&&$('limpia').src!==rec)$('limpia').src=rec;botones()}
 let foto0='';const huella=()=>JSON.stringify([...$('form').querySelectorAll('input,select,textarea')].map(i=>i.type==='checkbox'?i.checked:i.value).concat(ocs))+(mNueva||fotoNueva),sucia=()=>huella()!==foto0,cerrar=()=>{if(!ocupado&&(!sucia()||confirm('¿Cerrar sin guardar los cambios?')))$('dlg').close()};
 const listo=()=>!!(src&&M);
@@ -47,14 +55,14 @@ let antes=null;
 function cancelarFoto(){const a=antes;if(!a)return;antes=null;job++;({src,M,C,cut,rec,pts,bx,ratio,avg,orig,sure,girado,flat,giro,mNueva,fotoNueva}=a.v);for(const i in a.campos)$(i).value=a.campos[i];mode(false);$('vest').open=a.abierto;$('dp').textContent='Foto cancelada. Podés guardar igual o elegir otra.';if(forma()!==a.t)$('ftipo').oninput();else prev();if(cur?.foto&&!listo())original(cur,job)}
 function abrir(g){cur=g;ocupado=false;antes=null;$('dt').textContent=g?'Editar':'Agregar al inventario';$('fdel').hidden=!g;$('fotra').hidden=!!g;$('fok').textContent='Guardar';
  $('ftipo').value=g?.tipo||'bodyC';$('fname').value=g?.n||'';tallesDe(g?g.s:actual()?.[0]);$('fcant').value=g?.q||1;$('ffab').value=g?g.tela:'Algodón';$('fab').value=g?.ab||'Media estación';$('fest').value=g?.e||'En uso';$('fcol').value=g?.col||'';$('fpat').value=g?.p||'';$('flu').value=g?.lu||'';$('fno2').value=g?.no||'';$('fsize').value=g?.k||100;$('fy').value=g?.y||0;$('frot').value=g?.rot||0;$('fout').checked=!!g?.o;ocs=[...(g?.oc||['Diario'])];chips();
- src=M=C=pts=orig=null;cut=cut0=g?.img||null;rec=g?.rec||null;$('vest').open=!cut;bx=g?.bx||null;ratio=g?.r||1;avg=g?.c||'#cccccc';mNueva=fotoNueva=false;girado=true;colAuto=!g;sure=true;flat=false;$('dp').textContent='';mode(false);prev();const n=++job;foto0=huella();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;if(g?.foto)original(g,n)}
+ src=M=C=pts=orig=null;cut=cut0=g?.img||null;rec=g?.rec||null;$('vest').open=!cut;bx=g?.bx||null;ratio=g?.r||1;avg=g?.c||'#cccccc';$('de').textContent='';mNueva=fotoNueva=false;girado=true;colAuto=!g;sure=true;flat=false;$('dp').textContent='';mode(false);prev();const n=++job;foto0=huella();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;if(g?.foto)original(g,n)}
 async function original(g,n){try{if(!cut){const u=await verFoto(g.foto);if(n!==job)return;cut=cut0=u;mode(false);prev()}if(!g.original||!g.mascara)return;const[a,m]=await Promise.all([archivo(g.original),archivo(g.mascara)]),A=await lienzo(a),B=await lienzo(m);if(n!==job)return;const k=cut;src=A;M=B;orig=a;bake();if(!cut){cut=k}else if(g.pts&&T[forma()]&&forma()===g.t){pts={...g.pts};sure=true;fitOn()}cut0=cut;$('dp').textContent='';prev()}catch(e){console.warn(e);if(n===job)$('dp').textContent='No pude abrir la foto original. Los demás datos se editan igual.'}}
-$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image(),u=URL.createObjectURL(f),n=++job;
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('de').textContent='';const im=new Image(),u=URL.createObjectURL(f),n=++job;
  im.onload=async()=>{URL.revokeObjectURL(u);if(n!==job)return;antes={t:forma(),abierto:$('vest').open,campos:Object.fromEntries(['fsize','fy','frot'].map(i=>[i,$(i).value])),v:{src,M,C,cut,rec,pts,bx,ratio,avg,orig,sure,girado,flat,giro,mNueva,fotoNueva}};const k=Math.min(1,900/Math.max(im.width,im.height));src=cv(Math.max(1,im.width*k|0),Math.max(1,im.height*k|0));cx(src).drawImage(im,0,0,src.width,src.height);const foto=src;
   $('fsize').value=100;$('fy').value=0;$('frot').value=0;orig=M=C=pts=bx=cut=rec=null;sure=girado=true;mode(false);fotoNueva=mNueva=true;prev();let simple=false,m;
   try{await luz();m=await segment(foto,t=>{if(n===job)$('dp').textContent=t})}catch(err){console.warn(err);if(n!==job)return;m=byColor(foto);simple=true}
   if(n!==job)return;M=m;antes=null;$('frot').value=straight();girado=false;bake();$('vest').open=!sure;if(cut){$('dp').textContent=simple?'No pude cargar el recorte bueno, usé uno simple. Corregilo con el dedo o probá de nuevo.':tip2();if(colAuto||!$('fcol').value)$('fcol').value=cercano(avg)}mode(false);if(cut&&simple)$('dp').textContent='No pude cargar el recorte bueno, usé uno simple. Corregilo con el dedo o probá de nuevo.';prev()};
- im.onerror=()=>{URL.revokeObjectURL(u);$('dp').textContent='No pude abrir esa foto. Probá con JPG o PNG.'};im.src=u};
+ im.onerror=()=>{URL.revokeObjectURL(u);$('de').textContent='No pude abrir esa foto. Probá con JPG o PNG.'};im.src=u};
 const tono=h=>{const[r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),v=Math.max(r,g,b),d=v-Math.min(r,g,b);return[d?((v===r?(g-b)/d:v===g?(b-r)/d+2:(r-g)/d+4)*60+360)%360:0,v?d/v:0,v]};
 // Color por tono y no por mezcla: un jean gastado es azul, no gris ni violeta
 const cercano=h=>{const[H,S,V]=tono(h);if(V<.25)return'Negro';if(S<.1)return V>.86?'Blanco':V>.35?'Gris':'Negro';return Object.keys(COLORES).filter(k=>!['Blanco','Gris','Negro'].includes(k)).map(k=>{const[a,s,v]=tono(COLORES[k]),d=Math.abs(H-a);return[k,Math.min(d,360-d)/60+Math.abs(S-s)*.3+Math.abs(V-v)]}).sort((p,q)=>p[1]-q[1])[0][0]};
@@ -67,16 +75,16 @@ $('fno').onclick=cerrar;$('dlg').addEventListener('cancel',e=>{e.preventDefault(
 $('fotra').onclick=()=>guardarFicha(true);$('form').onsubmit=e=>{e.preventDefault();guardarFicha()};
 async function guardarFicha(otra){if(ocupado||antes)return;if(draft){const c=draft==='cut';mode(false);if(c)bake()}
  const g=deFicha();if(cur?.dibujo&&!g.dibujo&&!confirm(`Cambiaste la foto o el tipo de prenda. Al guardar se borra el dibujo que tiene en el vestidor y no se puede recuperar.${cut?' En su lugar se va a ver la foto.':''}\n\n¿Guardar igual?`))return;
- const nueva=!cur,cambio=cut&&cut!==cut0,n=job;ocupado=true;$('fok').disabled=$('fotra').disabled=true;$('fok').textContent='Guardando…';
+ const nueva=!cur,cambio=cut&&cut!==cut0,n=job;ocupado=true;$('de').textContent='';$('fok').disabled=$('fotra').disabled=true;$('fok').textContent='Guardando…';
  try{const nuevas={};if(cambio){nuevas.foto=await(await fetch(cut)).blob();if(fotoNueva)nuevas.original=await blob(src,'image/jpeg',.88);if(mNueva)nuevas.mascara=await blob(M,'image/png')}if(C&&rec&&(cambio||!g.recorte))nuevas.recorte=await(await fetch(rec)).blob();
   const sobra=cur?.dibujo&&!g.dibujo?cur.dibujo:null;for(const[,v]of VER)delete g[v];await guardarPrenda(g,nuevas);tirar([sobra]);todo();if(n===job){if(otra){const v=['ftipo','ftalle','ffab','fab','fest','flu'].map(i=>[i,$(i).value]),o=[...ocs];abrir(null);for(const[i,x]of v)$(i).value=x;tallesDe(v[1][1]);ocs=o;chips();$('fout').checked=$('ftipo').value.startsWith('rem');prev();foto0=huella()}else $('dlg').close()}decir(nueva?`${g.n}: agregado`:'Cambios guardados')}
- catch(x){console.warn(x);if(n===job){$('dp').textContent=motivo(x);$('dlg').scrollTop=0}else decir(motivo(x))}
+ catch(x){console.warn(x);if(n===job)$('de').textContent=motivo(x);else decir(motivo(x))}
  finally{if(n===job||!$('dlg').open){ocupado=false;$('fok').disabled=$('fotra').disabled=false;$('fok').textContent='Guardar'}}}
-$('fdel').onclick=async()=>{const g=cur,b=$('fdel');if(ocupado||!confirm(`¿Eliminar ${g.n}${g.q>1?` (${g.q} unidades)`:''}?\n\nSe borran también sus fotos y no se puede deshacer.`))return;const n=job;ocupado=b.disabled=true;botones();try{await borrarPrenda(g);if(n===job)$('dlg').close();todo();decir(g.n+': eliminado')}catch(x){console.warn(x);if(n===job){$('dp').textContent='No se pudo eliminar. Revisá la conexión y probá de nuevo.';$('dlg').scrollTop=0}else fallo(x)}finally{b.disabled=false;if(n===job||!$('dlg').open)ocupado=false;if($('dlg').open)botones()}};
+$('fdel').onclick=async()=>{const g=cur,b=$('fdel');if(ocupado||!confirm(`¿Eliminar ${g.n}${g.q>1?` (${g.q} unidades)`:''}?\n\nSe borran también sus fotos y no se puede deshacer.`))return;const n=job;ocupado=b.disabled=true;botones();try{await borrarPrenda(g);if(n===job)$('dlg').close();todo();decir(g.n+': eliminado')}catch(x){console.warn(x);if(n===job)$('de').textContent='No se pudo eliminar. Revisá la conexión y probá de nuevo.';else fallo(x)}finally{b.disabled=false;if(n===job||!$('dlg').open)ocupado=false;if($('dlg').open)botones()}};
 
 // Ajustes
-function abrirAjustes(){$('nac').value=ajustes.nacimiento||'';$('quien').textContent=yo.user_metadata?.nombre||'';$('ap').textContent='';$('adlg').showModal();$('adlg').scrollTop=0}
-$('aform').onsubmit=async e=>{e.preventDefault();try{await guardarAjustes({nacimiento:$('nac').value||null});$('adlg').close();todo();decir('Ajustes guardados')}catch(x){$('ap').textContent=motivo(x);$('adlg').scrollTop=0}};
+function abrirAjustes(){$('nac').value=ajustes.nacimiento||'';$('quien').textContent=yo.user_metadata?.nombre||'';$('nac').max=fecha();$('ap').textContent='';$('adlg').showModal();$('adlg').scrollTop=0}
+$('aform').onsubmit=async e=>{e.preventDefault();if($('nac').value>fecha()){$('ap').textContent='La fecha de nacimiento no puede ser futura.';$('nac').focus();return}try{await guardarAjustes({nacimiento:$('nac').value||null});$('adlg').close();todo();decir('Ajustes guardados')}catch(x){$('ap').textContent=motivo(x);$('adlg').scrollTop=0}};
 $('ano').onclick=()=>$('adlg').close();
 $('salir').onclick=async()=>{await sb.auth.signOut({scope:'local'});try{await caches.delete('inventario-fotos');localStorage.removeItem(VK)}catch{}location.reload()};
 
@@ -99,9 +107,21 @@ function ver(){const h=location.hash.slice(1),v=VISTAS.includes(h)?h:'resumen';f
 addEventListener('hashchange',ver);
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,f=i=>D.find(g=>g.id===i);
  if('new'in d)abrir(null);else if('aj'in d)abrirAjustes();else if(d.ed)abrir(f(d.ed));
- else if(d.c&&d.t){for(const i of FIL)$(i).value='';$('fc').value=d.c;$('ft').innerHTML=op([d.t],'Talle');$('ft').value=d.t;ropa();location.hash='inventario'}
+ else if(d.c&&d.t){for(const i of FIL)$(i).value='';$('fc').value=d.c;$('fe').value=TENGO;$('ft').innerHTML=op([d.t],'Talle');$('ft').value=d.t;ropa();location.hash='inventario'}
  else if(d.p||d.m){const g=f(d.p||d.m),n=d.p?1:-1,a=g.q;g.q=Math.max(1,Math.min(99,a+n));todo();try{await sumar(g,n)}catch(x){g.q=a;fallo(x);todo()}}
- else if(d.don){const g=f(d.don);b.disabled=true;try{await cambiar(g,{estado:'Para donar'});todo();decir(g.n+': para donar',async()=>{try{await cambiar(D.find(x=>x.id===g.id),{estado:'En uso'});todo()}catch(x){fallo(x)}})}catch(x){b.disabled=false;fallo(x)}}});
+ else if(d.chi)abrirChica(f(d.chi))});
+
+// Ropa que quizás quedó chica: qué hacer y con cuántas unidades
+let chi=null,nChi=1;
+const verChi=()=>{$('chn').textContent=nChi;$('chm').disabled=nChi<2;$('chp').disabled=nChi>=chi.q;$('chr').textContent=nChi<chi.q?`${pl(chi.q-nChi,'sigue','siguen')} en uso.`:''};
+function abrirChica(g){if(!g)return;chi={...g};nChi=g.q;$('cht').textContent=g.n;$('chs').textContent=`${g.s}, ${pl(g.q,'unidad','unidades')} en uso.`;$('chq').hidden=g.q<2;$('che').textContent='';verChi();$('chdlg').showModal()}
+$('chm').onclick=()=>{nChi--;verChi();if($('chm').disabled)$('chp').focus()};$('chp').onclick=()=>{nChi++;verChi();if($('chp').disabled)$('chm').focus()};$('chno').onclick=()=>$('chdlg').close();
+async function resolver(hacer,texto,volver){const L=[...$('chdlg').querySelectorAll('button')],antes=L.map(b=>b.disabled);L.forEach(b=>b.disabled=true);$('che').textContent='';
+ try{await hacer();$('chdlg').close();todo();($('lch').querySelector('button')||$('find')).focus({preventScroll:true});decir(texto,async()=>{try{await volver();todo()}catch(x){fallo(x);todo()}})}catch(x){console.warn(x);$('che').textContent=motivo(x)}finally{L.forEach((b,i)=>b.disabled=antes[i])}}
+const pasar=(estado,dice)=>{const id=chi.id,n=nChi,g=D.find(x=>x.id===id);if(!g)return $('chdlg').close();let nueva=null;const parte=n<g.q;
+ resolver(async()=>{if(parte)nueva=await separar(g,n,estado);else await cambiar(g,{estado})},`${g.n}: ${parte?n+' ':''}${dice}`,async()=>{const a=D.find(x=>x.id===id);if(parte){await sumar(a,n);await borrarPrenda(D.find(x=>x.id===nueva.id))}else await cambiar(a,{estado:'En uso'})})};
+$('chdon').onclick=()=>pasar('Para donar','para donar');$('chgua').onclick=()=>pasar('Guardada',nChi===1?'guardada':'guardadas');
+$('chque').onclick=()=>{const id=chi.id,g=D.find(x=>x.id===id);if(g)resolver(()=>marcarQueda(g,fecha(30)),`${g.n}: te aviso de nuevo en un mes`,()=>marcarQueda(D.find(x=>x.id===id),null))};
 
 // Cuenta
 // Supabase identifica las cuentas por correo: cada usuario tiene uno interno que no existe ni recibe mensajes
@@ -117,7 +137,7 @@ async function entrar(s){arranco();if(!s){yo=null;$('s-entrar').hidden=false;$('
 let ultima=0;async function recargar(){ultima=Date.now();try{await cargar()}catch(e){console.warn(e);if(hogar)decir('No pude actualizar los datos. Revisá la conexión.');else{sinDatos=true;ver()}}}
 $('otravez').onclick=async()=>{const b=$('otravez');b.disabled=true;b.textContent='Cargando…';await recargar();b.disabled=false;b.textContent='Reintentar'};
 addEventListener('online',()=>{if(sinDatos)$('otravez').click()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!yo)return;if(!live||Date.now()-live.at>3e5)clima();if(!$('dlg').open&&!$('adlg').open&&Date.now()-ultima>15e3)recargar()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!yo)return;if(!live||Date.now()-live.at>3e5)clima();if(!$('dlg').open&&!$('adlg').open&&!$('chdlg').open&&Date.now()-ultima>15e3)recargar()});
 $('ftipo').innerHTML=CATS.map(c=>`<optgroup label="${c}">${Object.keys(TIPOS).filter(k=>TIPOS[k][1]===c).map(k=>`<option value="${k}">${TIPOS[k][0]}</option>`).join('')}</optgroup>`).join('');
-$('fc').innerHTML=op(CATS,'Categoría');$('ft').innerHTML=op([],'Talle');$('fo').innerHTML=op(OCAS,'Ocasión');$('fe').innerHTML=op(EST,'Estado');$('ffab').innerHTML=op(TELAS,'Sin indicar');$('fest').innerHTML=op(EST);$('fcol').innerHTML=op([...Object.keys(COLORES),'Varios'],'Sin indicar');
+$('fc').innerHTML=op(CATS,'Categoría');$('ft').innerHTML=op([],'Talle');$('fo').innerHTML=op(OCAS,'Ocasión');$('fe').innerHTML=op([TENGO,...EST],'Estado');$('ffab').innerHTML=op(TELAS,'Sin indicar');$('fest').innerHTML=op(EST);$('fcol').innerHTML=op([...Object.keys(COLORES),'Varios'],'Sin indicar');
 sb.auth.onAuthStateChange((ev,s)=>setTimeout(()=>entrar(s),0));
