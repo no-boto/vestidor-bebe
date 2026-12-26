@@ -2,8 +2,12 @@
 const TELAS=['Algodón','Jersey','Lino','Jean','Lana','Polar','Otra'],OCAS=['Diario','Salida','Dormir','Especial'],EST=['En uso','Guardada','Para donar'],UNA={Bodies:'body',Remeras:'remera',Enteritos:'enterito',Pantalones:'pantalón',Abrigos:'abrigo',Medias:'par de medias',Calzado:'par de calzado',Gorros:'gorro'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),total=l=>l.reduce((n,g)=>n+g.q,0),pl=(n,a,b)=>n+' '+(n===1?a:b),tm=t=>t.replace(' meses',' m');
 const op=(l,f)=>(f!==undefined?`<option value="">${f}</option>`:'')+l.map(x=>`<option>${x}</option>`).join('');
+// Con una ventana abierta no se puede tocar Deshacer: el aviso espera a que se cierre
+const vence=()=>{if($('toast').querySelector('button')&&document.querySelector('dialog[open]'))td=setTimeout(vence,4000);else callar()};
+// En el vestidor del teléfono va sobre el piso de la habitación, para no tapar los botones
+const lugarAviso=()=>{const e=$('toast'),v=!$('s-vestidor').hidden&&innerWidth<1000,r=v&&$('stage').getBoundingClientRect(),fila=v&&getComputedStyle(document.querySelector('.acc')).display==='flex';e.classList.toggle('piso',v);Object.assign(e.style,v?{bottom:innerHeight-r.bottom+(fila?64:12)+'px',right:innerWidth-r.right+12+'px',maxWidth:r.width-(fila?24:140)+'px'}:{bottom:'',right:'',maxWidth:''})};
 // alFinal corre cuando el aviso se va sin que se haya tocado Deshacer
-let td=0,final=null;const decir=(t,volver,alFinal)=>{callar();const e=$('toast');e.textContent=t;if(volver){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=()=>{final=null;callar();volver()};e.append(b)}final=alFinal;e.showPopover?.();e.classList.add('si');td=setTimeout(callar,volver?8000:4000)},callar=()=>{clearTimeout(td);const e=$('toast');e.classList.remove('si');if(e.matches(':popover-open'))e.hidePopover();const f=final;final=null;f?.()};
+let td=0,final=null;const decir=(t,volver,alFinal)=>{callar();const e=$('toast');e.textContent=t;if(volver){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=()=>{final=null;callar();volver()};e.append(b)}final=alFinal;e.showPopover?.();e.classList.add('si');td=setTimeout(vence,volver?8000:4000);lugarAviso()},callar=()=>{clearTimeout(td);const e=$('toast');e.classList.remove('si');if(e.matches(':popover-open'))e.hidePopover();const f=final;final=null;f?.()};
 const motivo=e=>!navigator.onLine||/fetch|network|load failed/i.test(e?.message)?'No hay conexión. Probá de nuevo.':'No se pudo guardar. Probá de nuevo.';
 const fallo=e=>{console.warn(e);decir(motivo(e))};
 // Al redibujar una lista, el foco vuelve al mismo botón
@@ -117,7 +121,7 @@ $('impno').onclick=()=>{localStorage.setItem('importado','1');verViejo()};
 const VISTAS=['resumen','inventario','vestidor'];
 // Sin datos no hay nada que mostrar en ninguna sección: queda el aviso con el botón para reintentar
 let sinDatos=false;
-function ver(){const h=location.hash.slice(1),v=VISTAS.includes(h)?h:'resumen';for(const s of VISTAS){$('s-'+s).hidden=sinDatos||s!==v;const a=document.querySelector(`nav a[href="#${s}"]`);s===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}$('s-error').hidden=!sinDatos;$('main').className=sinDatos?'':v;$('main').scrollTop=0}
+function ver(){const h=location.hash.slice(1),v=VISTAS.includes(h)?h:'resumen';for(const s of VISTAS){$('s-'+s).hidden=sinDatos||s!==v;const a=document.querySelector(`nav a[href="#${s}"]`);s===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}$('s-error').hidden=!sinDatos;$('main').className=sinDatos?'':v;$('main').scrollTop=0;lugarAviso()}
 addEventListener('hashchange',ver);
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,f=i=>D.find(g=>g.id===i);
  if('new'in d)abrir(null);else if('aj'in d)abrirAjustes();else if(d.ed)abrir(f(d.ed));
