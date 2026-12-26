@@ -21,6 +21,7 @@ q('cargar2').onclick=renovar;addEventListener('error',e=>{if(e.target.tagName!==
 <a href="#vestidor"><svg viewBox="0 0 24 24"><path d="M12 9V7a2 2 0 1 1 2-2M12 9 3 16v2h18v-2Z"/></svg>Vestidor</a>
 <button data-aj><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Ajustes</button></nav>
 <main id="main">
+<section id="s-error" role="alert" hidden><h1>No pude abrir el inventario</h1><p class="mut">Revisá la conexión y probá de nuevo.</p><button class="go" id="otravez">Reintentar</button></section>
 <section id="s-resumen"><div class="head"><div><h1 id="find">Cargando…</h1><p class="mut" id="tot"></p></div><button class="go" data-new>Agregar</button></div>
 <div class="nota" id="imp" hidden><p id="impt"></p><span><button class="sec" id="impno">No, gracias</button><button class="go" id="impok">Pasarlas</button></span></div>
 <div class="nota" id="falta" hidden><p>Indicá la fecha de nacimiento para ver la ropa del talle actual y del próximo.</p><button class="sec" data-aj>Completar</button></div>
@@ -63,4 +64,4 @@ q('cargar2').onclick=renovar;addEventListener('error',e=>{if(e.target.tagName!==
 <dialog id="sdlg" aria-labelledby="sh"><h2 id="sh" tabindex="-1" autofocus>Sugerencias de hoy</h2><div id="occ" class="ch"></div><p id="sl"></p>
 <label for="stemp" class="man"><span id="stl"></span><input id="stemp" type="range" min="2" max="36"></label><label for="swind" class="man chk"><input id="swind" type="checkbox">Hay viento</label>
 <div id="out"></div><p class="mut">Son reglas orientativas. Tocale el pecho o la nuca: si está transpirado o muy caliente, sacale una capa.</p><div class="end"><button class="sec" id="sno">Cerrar</button><button id="smore" class="go">Otras ideas</button></div></dialog>
-<script src="lib/supabase.js?v=41d8bb73"></script><script src="js/dibujo.js?v=25d4b676"></script><script src="js/datos.js?v=0babeff7"></script><script src="js/foto.js?v=ad2ab79f"></script><script src="js/vestidor.js?v=08666af9"></script><script src="js/inventario.js?v=0e7a23a2"></script></body></html>
+<script src="lib/supabase.js?v=41d8bb73"></script><script src="js/dibujo.js?v=25d4b676"></script><script src="js/datos.js?v=7dfb19a1"></script><script src="js/foto.js?v=a450483f"></script><script src="js/vestidor.js?v=08666af9"></script><script src="js/inventario.js?v=e47f5077"></script></body></html>

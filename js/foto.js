@@ -2,13 +2,15 @@
 let src=null,M=null,cut=null,rec=null,avg='#cccccc',ratio=1,job=0,ses=null,draft=false;
 const TIP='Revisá el recorte y ajustá si hace falta.',cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c},cx=c=>c.getContext('2d',{willReadFrequently:true});
 const luz=()=>new Promise(r=>setTimeout(r,60));
+// Corta lo que no avanza, para que una conexión colgada no deje la ficha esperando
+const limite=(p,ms,corte)=>{let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>{no(Error('sin respuesta'));corte?.()},ms)})]).finally(()=>clearTimeout(t))};
 // Descarga única: el modelo queda guardado en el navegador
 async function bytes(say){const N=['ia/silueta-0.bin','ia/silueta-1.bin'],T=44173029,out=new Uint8Array(T);let at=0,ca=null;try{ca=await caches.open('vestidor-ia-1')}catch{}
- for(const n of N){let x=null;try{x=await ca?.match(n)}catch{}const old=!!x;x=x||await fetch(n);if(!x.ok)throw Error(n+' '+x.status);const copy=!old&&ca?x.clone():null,rd=x.body.getReader();
-  const save=copy?ca.put(n,copy).catch(()=>{}):0;for(;;){const{done,value}=await rd.read();if(done)break;out.set(value,at);at+=value.length;say(old?'Preparando el recorte…':`Descargando el recorte, solo la primera vez: ${at/1e6|0} de 44 MB`)}await save}
+ for(const n of N){let x=null;try{x=await ca?.match(n)}catch{}const old=!!x;const ac=new AbortController(),corte=()=>ac.abort();x=x||await limite(fetch(n,{signal:ac.signal}),2e4,corte);if(!x.ok)throw Error(n+' '+x.status);const copy=!old&&ca?x.clone():null,rd=x.body.getReader();
+  const save=copy?ca.put(n,copy).catch(()=>{}):0;for(;;){const{done,value}=await limite(rd.read(),2e4,corte);if(done)break;out.set(value,at);at+=value.length;say(old?'Preparando el recorte…':`Descargando el recorte, solo la primera vez: ${at/1e6|0} de 44 MB`)}await save}
  if(at!==T)throw Error('modelo incompleto');return out}
-async function session(say){if(ses)return ses;if(!self.ort)await new Promise((ok,no)=>{const e=document.createElement('script');e.src='ia/ort.wasm.min.js';e.onload=ok;e.onerror=no;document.head.append(e)});
- ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('ia/',document.baseURI).href;const b=await bytes(say);return ses=await ort.InferenceSession.create(b,{executionProviders:['wasm']})}
+async function session(say){if(ses)return ses;if(!self.ort)await limite(new Promise((ok,no)=>{const e=document.createElement('script');e.src='ia/ort.wasm.min.js';e.onload=ok;e.onerror=no;document.head.append(e)}),2e4);
+ ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('ia/',document.baseURI).href;const b=await bytes(say);return limite(ort.InferenceSession.create(b,{executionProviders:['wasm']}).then(s=>ses=s),9e4)}
 async function segment(img,say){say('Preparando el recorte…');const s=await session(say);say('Recortando la prenda…');await luz();
  const run=async pad=>{const n=320,c=cv(n,n),g=cx(c),q=n*pad;const e=cx(img).getImageData(0,0,img.width,1).data;let m=[0,0,0];for(let i=0;i<e.length;i++)if(i%4<3)m[i%4]+=e[i];g.fillStyle=`rgb(${m.map(v=>v/img.width|0)})`;g.fillRect(0,0,n,n);g.drawImage(img,q,q,n-2*q,n-2*q);
   const d=g.getImageData(0,0,n,n).data,f=new Float32Array(3*n*n),A=[.485,.456,.406],B=[.229,.224,.225];let mx=1;for(let i=0;i<d.length;i++)if(i%4<3&&d[i]>mx)mx=d[i];for(let i=0;i<n*n;i++)for(let k=0;k<3;k++)f[k*n*n+i]=(d[i*4+k]/mx-A[k])/B[k];

@@ -26,7 +26,7 @@ const tirar=l=>{l=l.filter(Boolean);if(l.length){sb.storage.from('fotos').remove
 // archivo guardado -> imagen lista para mostrar: recorte limpio (inventario), dibujo o foto calzada (vestidor)
 const VER=[['recorte','rec'],['dibujo','dib'],['foto','img']];
 let turno=0;
-async function cargar(){const n=++turno,[h,p,o,a]=await Promise.all([ok(sb.from('hogares').select('id').single()),ok(sb.from('prendas').select('*').order('creado',{ascending:false})),ok(sb.from('outfits').select('id,prendas').order('creado')),ok(sb.from('ajustes').select('nacimiento').maybeSingle())]);
+async function cargar(){const n=++turno,[h,p,o,a]=await limite(Promise.all([ok(sb.from('hogares').select('id').single()),ok(sb.from('prendas').select('*').order('creado',{ascending:false})),ok(sb.from('outfits').select('id,prendas').order('creado')),ok(sb.from('ajustes').select('nacimiento').maybeSingle())]),2e4);
  if(n!==turno)return;hogar=h;D=p.map(deFila);looks=o.map(x=>({id:x.id,w:x.prendas}));ajustes=a||{nacimiento:null};
  for(const g of D)for(const[k,v]of VER)if(urls[g[k]])g[v]=urls[g[k]];todo();
  const f=D.flatMap(g=>VER.filter(([k,v])=>g[k]&&!g[v]).map(([k,v])=>[g,k,v]));let i=0,mal=0;await Promise.all(Array.from({length:6},async()=>{while(i<f.length&&n===turno){const[g,k,v]=f[i++];try{g[v]=await verFoto(g[k])}catch{mal++}if(i%12===0)todo()}}));if(n===turno&&f.length)todo();if(mal)decir('No pude bajar '+mal+(mal===1?' foto.':' fotos.'))}
