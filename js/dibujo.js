@@ -62,11 +62,17 @@ ${corte?`<clipPath id="${cb}"><path d="${corte}"/></clipPath><g clip-path="url(#
 
 // Por fuera: la remera sobre el pantalón, y el jardinero sobre la remera
 const zi=g=>g.o&&SLOT[g.t]==='top'?3.5:g.o&&SLOT[g.t]==='low'?3.7:Z[g.t],dressed=ids=>ids.map(by).filter(Boolean).sort((a,b)=>zi(a)-zi(b));
-// Capas (el calzado abierto deja ver la media entera): el body va metido en el pantalón, la remera dentro del jardinero, las medias y el calzado salen por debajo de la botamanga, y el abrigo tapa las mangas
-function capas(ids){const L=dressed(ids),has=(...t)=>L.find(g=>t.includes(g.t)),low=has('pan','sho'),pan=has('pan'),ent=has('ent'),abr=has('abr'),zap=has('zap');
+// Si llega al piso tiene pies: tapa las medias y entra en el calzado. Si no, cae por encima de los dos
+const bajo=g=>{const b=g.dib&&g.db||g.img&&g.bx||BOX[g.t];return b[1]+b[3]+(g.y||0)},conPies=g=>(g.t==='pan'||g.t==='ent')&&bajo(g)>485;
+const espejo=p=>`${p}<g transform="matrix(-1 0 0 1 400 0)">${p}</g>`,TOBILLO='C125 434 129 441 133 449',PIE='Q121 462 121 480Q121 496 142 497H172Q187 497 189 484';
+// Capas: el body va metido en el pantalón, la remera dentro del jardinero, el calzado abierto deja ver la media entera y el abrigo tapa las mangas
+function capas(ids){let L=dressed(ids);const has=(...t)=>L.find(g=>t.includes(g.t)),low=has('pan','sho'),pan=has('pan'),ent=has('ent'),abr=has('abr'),zap=has('zap'),pies=L.find(conPies);
+ if(zap&&!pies)L=[...L.filter(g=>g.t==='med'),zap,...L.filter(g=>g.t!=='med'&&g!==zap)];
  return L.map(g=>{const c=[],top=g.t==='bodyC'||g.t==='bodyL';
   if(top&&low&&(!g.o||low.o)){const y=318+(low.y||0);c.push(`M-50-50H450V${y}H266Q200 ${y+13} 134 ${y}H-50Z`)}
   if(top&&abr)c.push('M150 180H250V400H150Z');if(g.t==='ent'&&abr)c.push('M150 180H250V336H420V540H-20V336H150Z');
-  if((g.t==='med'||g.t==='zap')&&pan)c.push(`M-50 ${444+(pan.y||0)}H450V560H-50Z`);if(g.t==='med'&&zap&&!zap.o)c.push(`M-50-50H450V${propia(zap)?alto(zap)+12:453}H-50Z`);if(g.t==='med'&&ent)c.push('M-50 468H450V560H-50Z');
-  let h=art(g);for(const d of c){const u='c'+(uid++);h=`<clipPath id="${u}"><path d="${d}"/></clipPath><g clip-path="url(#${u})">${h}</g>`}return{g,h}})}
+  if(g.t==='med'&&pies)return{g,h:''};const cae=!pies&&(pan||ent);if((g.t==='med'||g.t==='zap')&&cae&&bajo(cae)>450)c.push(`M-50 ${bajo(cae)-(cae.t==='pan'?10:22)}H450V560H-50Z`);if(g.t==='med'&&zap&&!zap.o)c.push(`M-50-50H450V${propia(zap)?alto(zap)+22:453}H-50Z`);
+  let h=art(g);for(const d of c){const u='c'+(uid++);h=`<clipPath id="${u}"><path d="${d}"/></clipPath><g clip-path="url(#${u})">${h}</g>`}
+  if(g===pies&&zap){const u='c'+(uid++),m=zap.o?`M-50-50H200V400L189 440V484Q187 497 172 497H142Q121 496 121 480Q121 462 133 449C129 441 125 434 124 420H-50Z`:'M-50-50H200V400L189 440V456H136L133 449C129 441 125 434 124 420H-50Z';h=`<clipPath id="${u}"><path d="${m}"/><path d="${m}" transform="matrix(-1 0 0 1 400 0)"/></clipPath><g clip-path="url(#${u})">${h}</g>${espejo(`<path d="M124 420${TOBILLO}${zap.o?PIE:''}" fill="none" stroke="#2a2030" stroke-opacity=".45" stroke-width="2.2"/>`)}`}
+  return{g,h}})}
 const vestir=ids=>capas(ids).map(x=>x.h).join('');

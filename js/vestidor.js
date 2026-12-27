@@ -57,14 +57,14 @@ const PR=g=>!!g.p;
 const hsl=c=>{let v=c.slice(1);if(v.length===3)v=v.replace(/./g,'$&$&');const[r,g,b]=[0,2,4].map(i=>parseInt(v.slice(i,i+2),16)/255),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;return{l,s:d?d/(1-Math.abs(2*l-1)):0,h:d?((M===r?(g-b)/d:M===g?2+(b-r)/d:4+(r-g)/d)*60+360)%360:0}};
 const neutral=c=>{const x=hsl(c);return x.s<.28||x.l>.86||(x.h>15&&x.h<55&&x.s<.65&&x.l>.65)};
 function harmony(l){const c=l.filter(g=>!neutral(g.c)).map(g=>hsl(g.c).h);let s=c.length?0:1;for(let i=0;i<c.length;i++)for(let j=0;j<i;j++){let d=Math.abs(c[i]-c[j]);d=Math.min(d,360-d);s+=d<35?1.5:d>140?.8:-1.5}return s-(c.length>3?2:0)}
-function banned(g){const t=eff();
- if(st.occ==='dormir')return['abr','gor','som','zap'].includes(g.t)||g.f==='jean'; // nada en la cabeza ni ropa rígida para dormir
- if(st.occ==='casa'&&['abr','gor','som','zap'].includes(g.t))return true;
+// Para dormir, nada en la cabeza ni ropa rígida; en casa, sin ropa de salir
+const fuera=g=>['dormir','casa'].includes(st.occ)&&['abr','gor','som','zap'].includes(g.t)||st.occ==='dormir'&&g.f==='jean';
+function banned(g){const t=eff();if(fuera(g))return true;if(st.occ==='dormir')return false;
  return(g.t==='gor'&&t>=18)||(g.t==='som'&&t<22)||(g.f==='polar'&&t>=22)||(g.t==='sho'&&t<22)||(g.t==='zap'&&meses()<9)||(g.t==='abr'&&t>=24)||(g.t==='bodyL'&&t>=26)||(g.t==='med'&&t>=26&&meses()<9)}
-function suggest(jit,cabeza=true){const t=eff(),[a,b]=range(t),ok=visibles().filter(g=>!banned(g)&&(st.ver!=='uso'||!chico(g))),k=(...x)=>ok.filter(g=>x.includes(g.t)).sort(()=>Math.random()-.5).slice(0,x[0]==='bodyC'?14:x[0]==='ent'||x[0]==='pan'?10:4),va=OCDB[st.occ],base=k('ent').map(g=>[g]);
+function suggest(jit){const t=eff(),[a,b]=range(t),ok=visibles().filter(g=>!banned(g)&&(st.ver!=='uso'||!chico(g))),k=(...x)=>ok.filter(g=>x.includes(g.t)).sort(()=>Math.random()-.5).slice(0,x[0]==='bodyC'?14:x[0]==='ent'||x[0]==='pan'?10:4),va=OCDB[st.occ],base=k('ent').map(g=>[g]);
  for(const x of k('bodyC','bodyL')){for(const y of k('pan','sho'))base.push([x,y]);if(t>=26)base.push([x])}
  const res=[],opt=x=>[null,...x];
- for(const m of base)for(const abr of opt(k('abr')))for(const me of opt(k('med')))for(const z of opt(k('zap')))for(const ca of opt(cabeza?k('gor','som'):[])){
+ for(const m of base)for(const abr of opt(k('abr')))for(const me of opt(k('med')))for(const z of opt(k('zap')))for(const ca of opt(k('gor','som'))){
   const l=[...m,abr,me,z,ca].filter(Boolean),h=l.reduce((s,g)=>s+g.w,0);if(h<a||h>b)continue;
   let s=harmony(l)-2.5*Math.max(0,l.filter(PR).length-1)-.35*l.length+l.reduce((n,g)=>n+(!g.oc.length?0:g.oc.includes(va)?.8:-.8),0)+2.5*l.filter((g,i)=>g.cj&&l.some((x,j)=>j<i&&x.cj===g.cj)).length+Math.random()*jit;
   if(st.occ==='dormir'&&m[0].t==='ent')s+=4;if(st.occ==='especial')s+=(m.length>1?1.5:-2)+(abr?1:0);
@@ -83,9 +83,14 @@ function why(l){const g=x=>l.find(g=>x.includes(g.t)),t=eff(),w=[],ab=g(['abr'])
  const p=l.filter(PR).length,col=l.filter(x=>!neutral(x.c)).length;w.push(p===1&&l.length>1?'Un solo estampado, el resto liso.':col<=1&&l.length>1?'Colores neutros que combinan con todo.':harmony(l)>0&&l.length>1?'Los colores combinan entre sí.':'');
  return w.filter(Boolean).slice(0,4).join(' ')}
 let ideas=[];
-// Gorro o sombrero: solo a veces, y cualquiera de los que sirven para este clima. Si la ropa tiene uno de su conjunto, va ese
-function cabeza(l){const p=visibles().filter(g=>SLOT[g.t]==='cab'&&!banned(g)&&(st.ver!=='uso'||!chico(g))&&!st.worn.includes(g.id)&&l.reduce((n,x)=>n+x.w,g.w)<=range(eff())[1]);if(!p.length||Math.random()>.4)return[];const c=p.filter(g=>g.cj&&l.some(x=>x.cj===g.cj)),q=c.length?c:p;return[q[Math.random()*q.length|0]]}
-function surprise(){const o=suggest(9,false);if(!o.length){$('msg').textContent='Falta ropa para este clima';return}const{l}=o[Math.random()*o.length|0];set([...l,...cabeza(l)].map(g=>g.id))}
+// Al azar, sin mirar el clima: arma varios con lo que se ve en el cajón y se queda con uno que combine. El gorro va solo a veces y cualquiera, salvo que haya uno del conjunto
+function surprise(){const ok=visibles().filter(g=>!fuera(g)&&(st.ver!=='uso'||!chico(g))),de=(...x)=>ok.filter(g=>x.includes(g.t)),una=L=>L[Math.random()*L.length|0],quizas=(p,L)=>Math.random()<p&&L.length?[una(L)]:[];
+ const E=de('ent'),A=de('bodyC','bodyL'),P=de('pan','sho'),C=[];
+ for(let i=0;i<8;i++){const uno=E.length&&(!A.length||!P.length||Math.random()<.35),l=uno?[una(E)]:[...quizas(1,A),...quizas(1,P)];if(!l.length)break;
+  l.push(...quizas(.35,de('abr')));if(!l.some(conPies))l.push(...quizas(.6,de('med')));l.push(...quizas(.4,de('zap')));
+  C.push({l,s:harmony(l)-2*Math.max(0,l.filter(PR).length-1)+2.5*l.filter((g,i)=>g.cj&&l.some((x,j)=>j<i&&x.cj===g.cj)).length+Math.random()*6-(l.every(g=>st.worn.includes(g.id))?20:0)})}
+ if(!C.length){$('msg').textContent='Falta ropa para armar algo';return}
+ const{l}=C.sort((a,b)=>b.s-a.s)[0],K=de('gor','som').filter(g=>!st.worn.includes(g.id)),J=K.filter(g=>g.cj&&l.some(x=>x.cj===g.cj));set([...l,...quizas(.4,J.length?J:K)].map(g=>g.id))}
 const OCDB={paseo:'Salida',casa:'Diario',dormir:'Dormir',especial:'Especial'};
 const OCC={casa:'Diario',paseo:'Salida',dormir:'Dormir',especial:'Especial'};
 function sug(jit=.6){$('occ').innerHTML=Object.keys(OCC).map(k=>`<button data-o="${k}" aria-pressed="${k===st.occ}">${OCC[k]}</button>`).join('');
