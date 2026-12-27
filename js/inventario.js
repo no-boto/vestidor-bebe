@@ -177,7 +177,11 @@ async function entrar(s){arranco();if(!s){yo=null;$('s-entrar').hidden=false;$('
 let ultima=0;async function recargar(){ultima=Date.now();try{await cargar()}catch(e){console.warn(e);if(hogar)decir('No pude actualizar los datos. Revisá la conexión.');else{sinDatos=true;ver()}}}
 $('otravez').onclick=async()=>{const b=$('otravez');b.disabled=true;b.textContent='Cargando…';await recargar();b.disabled=false;b.textContent='Reintentar'};
 addEventListener('online',()=>{if(sinDatos)$('otravez').click()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!yo)return;if(!live||Date.now()-live.at>3e5)clima();if(!$('dlg').open&&!$('vdlg').open&&!$('adlg').open&&!$('chdlg').open&&Date.now()-ultima>15e3)recargar()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!yo)return;if(!live||Date.now()-live.at>3e5)clima();if(!$('dlg').open&&!$('vdlg').open&&!$('adlg').open&&!$('chdlg').open&&Date.now()-ultima>15e3){recargar();renovar()}});
+// Al volver a una pestaña abierta: si se publicó otra versión de la app, la abre. Nunca con una ficha abierta, un "Deshacer" pendiente ni armando un outfit
+const versiones=d=>[...d.querySelectorAll('script[src],link[rel=stylesheet]')].map(e=>e.getAttribute('src')||e.getAttribute('href')).filter(u=>u.includes('?v=')).join();
+async function renovar(){try{const r=await fetch(location.pathname+location.search,{cache:'reload'});if(!r.ok)return;const v=versiones(new DOMParser().parseFromString(await r.text(),'text/html'));
+ if(!v||v===versiones(document)||sessionStorage.version===v||document.querySelector('dialog[open]')||$('toast').querySelector('button')||location.hash==='#vestidor')return;sessionStorage.version=v;location.reload()}catch{}}
 $('ftipo').innerHTML=CATS.map(c=>`<optgroup label="${c}">${Object.keys(TIPOS).filter(k=>TIPOS[k][1]===c).map(k=>`<option value="${k}">${TIPOS[k][0]}</option>`).join('')}</optgroup>`).join('');
 $('fc').innerHTML=op(CATS,'Categoría')+`<optgroup label="Tipo de extra">${op(Object.values(TIPOS).filter(t=>t[1]==='Extras').map(t=>t[0]))}</optgroup>`;$('ft').innerHTML=op([],'Talle');$('fo').innerHTML=op(OCAS,'Ocasión');$('fe').innerHTML=op([TENGO,...EST],'Estado');$('ffab').innerHTML=op(TELAS,'Sin indicar');$('fest').innerHTML=op(EST);$('fcol').innerHTML=op([...Object.keys(COLORES),'Varios'],'Sin indicar');
 sb.auth.onAuthStateChange((ev,s)=>setTimeout(()=>entrar(s),0));
