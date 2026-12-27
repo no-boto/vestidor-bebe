@@ -11,14 +11,14 @@ abr:'M156 207Q200 232 244 207L266 216L323 284L286 321L257 285Q266 320 266 352Q20
 med:'M132 430Q158 438 184 430L184 468Q180 490 150 490Q122 488 126 466ZM216 430Q242 438 268 430L274 466Q278 488 250 490Q220 490 216 468Z',
 zap:'M130 448Q158 456 186 448L188 480Q188 496 150 496Q112 496 118 476Q122 462 132 460ZM214 448Q242 456 270 448L268 460Q278 462 282 476Q288 496 250 496Q212 496 212 480Z',
 gor:'M112 116Q104 36 200 34Q296 36 288 116Q200 92 112 116Z',
-man:'M-70-34Q0-52 70-34L74 40Q0 56-74 40Z',toa:'M-46-64H46V62H-46Z',pel:'M-18-28Q-32-68-16-68Q-4-66-6-28H6Q4-66 16-68Q32-68 18-28Q40 0 26 14Q48 66 0 66Q-48 66-26 14Q-40 0-18-28Z',jug:'M0-38A38 38 0 1 1-.1-38Z',otro:'M-50-40H50V44H-50Z',
+man:'M-70-34Q0-52 70-34L74 40Q0 56-74 40Z',toa:'M-46-64H46V62H-46Z',pel:'M-18-28Q-32-68-16-68Q-4-66-6-28H6Q4-66 16-68Q32-68 18-28Q40 0 26 14Q48 66 0 66Q-48 66-26 14Q-40 0-18-28Z',jug:'M0-38A38 38 0 1 1-.1-38Z',lib:'M-44-56H44V56H-44Z',otro:'M-50-40H50V44H-50Z',
 som:'M132 100Q130 36 200 36Q270 36 268 100Q316 106 322 128Q200 92 78 128Q84 106 132 100Z'};
 const Z={bodyC:2,bodyL:2,ent:3,pan:3,sho:3,med:1,zap:4,abr:5,gor:6,som:6};
 const SLOT={bodyC:'top',bodyL:'top',ent:'uno',pan:'low',sho:'low',med:'med',zap:'zap',abr:'abr',gor:'cab',som:'cab'};
-const BOX={bodyC:[96,200,208,196],bodyL:[76,200,248,196],ent:[76,200,248,296],pan:[120,300,160,165],sho:[116,300,168,116],abr:[70,196,260,172],man:[-80,-62,160,124],toa:[-62,-75,124,150],pel:[-55,-70,110,140],jug:[-45,-48,90,96],otro:[-60,-52,120,108],med:[108,420,184,78],zap:[108,440,184,64],gor:[96,16,208,112],som:[70,24,260,112]};
+const BOX={bodyC:[96,200,208,196],bodyL:[76,200,248,196],ent:[76,200,248,296],pan:[120,300,160,165],sho:[116,300,168,116],abr:[70,196,260,172],man:[-80,-62,160,124],toa:[-62,-75,124,150],pel:[-55,-70,110,140],jug:[-45,-48,90,96],lib:[-54,-66,108,132],otro:[-60,-52,120,108],med:[108,420,184,78],zap:[108,440,184,64],gor:[96,16,208,112],som:[70,24,260,112]};
 const SKIN='#f2c29b',HAIR='#5a3826';
 // Extras: solo inventario, no se ponen en el bebé
-const EX=['man','toa','pel','jug','otro'],isX=g=>EX.includes(g?.t);
+const EX=['man','toa','pel','jug','lib','otro'],isX=g=>EX.includes(g?.t);
 function art(g){
  if(g.dib&&g.db){const[x,y,w,h]=g.db,k=g.k/100;return `<image href="${g.dib}" x="${x+w/2-w*k/2}" y="${y+g.y}" width="${w*k}" height="${h*k}" preserveAspectRatio="none"/>`}
  if(g.bx&&g.img){const[x,y,w,h]=g.bx,k=g.k/100;return `<image href="${g.img}" x="${x+w/2-w*k/2}" y="${y+g.y}" width="${w*k}" height="${h*k}" preserveAspectRatio="none"/>`}
