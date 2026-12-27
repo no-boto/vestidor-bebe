@@ -60,11 +60,12 @@ ${corte?`<clipPath id="${cb}"><path d="${corte}"/></clipPath><g clip-path="url(#
 <path d="M152 114q11-7 21-2M248 114q-11-7-21-2" stroke="${h}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M195 155q5 5 10 0" stroke="#0005" stroke-width="3" fill="none" stroke-linecap="round"/>
 <path d="M180 171Q200 178 220 171Q216 192 200 192Q184 192 180 171Z" fill="#8c2f3a"/><path d="M190 187q10-8 20 0q-10 8-20 0" fill="#f08a8a"/></g>`}
 
-const zi=g=>g.o?3.5:Z[g.t],dressed=ids=>ids.map(by).filter(Boolean).sort((a,b)=>zi(a)-zi(b));
-// Capas: el body va metido en el pantalón, las medias y el calzado salen por debajo de la botamanga, y el abrigo tapa las mangas
+// Por fuera: la remera sobre el pantalón, y el jardinero sobre la remera
+const zi=g=>g.o&&SLOT[g.t]==='top'?3.5:g.o&&SLOT[g.t]==='low'?3.7:Z[g.t],dressed=ids=>ids.map(by).filter(Boolean).sort((a,b)=>zi(a)-zi(b));
+// Capas: el body va metido en el pantalón, la remera dentro del jardinero, las medias y el calzado salen por debajo de la botamanga, y el abrigo tapa las mangas
 function capas(ids){const L=dressed(ids),has=(...t)=>L.find(g=>t.includes(g.t)),low=has('pan','sho'),pan=has('pan'),ent=has('ent'),abr=has('abr'),zap=has('zap');
  return L.map(g=>{const c=[],top=g.t==='bodyC'||g.t==='bodyL';
-  if(top&&low&&!g.o){const y=318+(low.y||0);c.push(`M-50-50H450V${y}H266Q200 ${y+13} 134 ${y}H-50Z`)}
+  if(top&&low&&(!g.o||low.o)){const y=318+(low.y||0);c.push(`M-50-50H450V${y}H266Q200 ${y+13} 134 ${y}H-50Z`)}
   if(top&&abr)c.push('M150 180H250V400H150Z');if(g.t==='ent'&&abr)c.push('M150 180H250V336H420V540H-20V336H150Z');
   if((g.t==='med'||g.t==='zap')&&pan)c.push(`M-50 ${444+(pan.y||0)}H450V560H-50Z`);if(g.t==='med'&&zap)c.push(`M-50-50H450V${propia(zap)?alto(zap)+12:453}H-50Z`);if(g.t==='med'&&ent)c.push('M-50 468H450V560H-50Z');
   let h=art(g);for(const d of c){const u='c'+(uid++);h=`<clipPath id="${u}"><path d="${d}"/></clipPath><g clip-path="url(#${u})">${h}</g>`}return{g,h}})}
