@@ -44,11 +44,11 @@ function art(g){
 const alto=g=>+(/<image[^>]* y="([-\d.]+)"/.exec(art(g))?.[1]??0);
 // Con foto o dibujo propio, la prenda no usa la silueta
 const propia=g=>g.img||g.dib;
-function baby(L=[]){const has=(...t)=>L.find(g=>t.includes(g.t)),arriba=has('bodyC','bodyL','ent','abr'),largo=has('bodyL','ent','abr'),pierna=has('pan','ent'),bajo=has('pan','sho','ent')||L.find(g=>g.t.startsWith('body')&&(!propia(g)||g.tipo.startsWith('body'))),pie=has('zap','med','ent'),gorro=has('gor','som'),B=largo?26:34,P=pierna?34:44,fx=pie?25:29,cb='h'+(uid++);
+function baby(L=[]){const has=(...t)=>L.find(g=>t.includes(g.t)),arriba=has('bodyC','bodyL','ent','abr'),largo=has('bodyL','ent','abr'),pierna=has('pan','ent'),bajo=has('pan','sho','ent')||L.find(g=>g.t.startsWith('body')&&(!propia(g)||g.tipo.startsWith('body'))),pie=has('zap','med','ent'),gorro=has('gor','som'),B=largo?26:34,P=pierna?34:44,abierto=!!has('zap')?.o,fx=pie&&!abierto?25:29,py=abierto?476:472,cb='h'+(uid++);
  const corte=!gorro?'':gorro.t==='gor'?(propia(gorro)?'':'M-50 84H450V560H-50Z'):propia(gorro)?`M-50 ${104+gorro.y}H450V560H-50Z`:'M-50 122H78Q200 86 322 122H450V560H-50Z';
  const s=SKIN,h=HAIR,limb=(p,w)=>`<path d="${p}" stroke="#3a1d2e" stroke-opacity=".35" stroke-width="${w+4}" stroke-linecap="round"/><path d="${p}" stroke="${s}" stroke-width="${w}" stroke-linecap="round"/>`;
  return `<ellipse cx="200" cy="494" rx="122" ry="13" fill="#0003"/>${limb('M158 235L96 304',B)}${limb('M242 235L304 304',B)}<circle cx="91" cy="311" r="19" fill="${s}"/><circle cx="309" cy="311" r="19" fill="${s}"/>
-${limb('M172 350L159 455',P)}${limb('M228 350L241 455',P)}<ellipse cx="152" cy="472" rx="${fx}" ry="${pie?15:17}" fill="${s}"/><ellipse cx="248" cy="472" rx="${fx}" ry="${pie?15:17}" fill="${s}"/>
+${limb('M172 350L159 455',P)}${limb('M228 350L241 455',P)}<ellipse cx="152" cy="${py}" rx="${fx}" ry="${pie?15:17}" fill="${s}"/><ellipse cx="248" cy="${py}" rx="${fx}" ry="${pie?15:17}" fill="${s}"/>
 <path d="${arriba||has('pan','sho')?'M162 212Q200 200 238 212Q246 262 248 345Q200 384 152 345Q154 262 162 212Z':'M158 212Q200 200 242 212Q264 262 260 345Q200 392 140 345Q136 262 158 212Z'}" fill="${s}"/><path d="M178 206Q200 222 222 206" stroke="#0002" stroke-width="5" fill="none"/><path d="M196 298q4 4 8 0" stroke="#0005" stroke-width="3" fill="none"/>
 ${bajo?'':`<path d="M138 318Q200 332 262 318L262 352Q236 356 222 378Q200 390 178 378Q164 356 138 352Z" fill="#fffdf8" stroke="#3a1d2e" stroke-opacity=".3" stroke-width="2"/><path d="M144 332h20M236 332h20" stroke="#8fc9e8" stroke-width="9" stroke-linecap="round"/>`}
 ${corte?`<clipPath id="${cb}"><path d="${corte}"/></clipPath><g clip-path="url(#${cb})">`:'<g>'}
@@ -62,11 +62,11 @@ ${corte?`<clipPath id="${cb}"><path d="${corte}"/></clipPath><g clip-path="url(#
 
 // Por fuera: la remera sobre el pantalón, y el jardinero sobre la remera
 const zi=g=>g.o&&SLOT[g.t]==='top'?3.5:g.o&&SLOT[g.t]==='low'?3.7:Z[g.t],dressed=ids=>ids.map(by).filter(Boolean).sort((a,b)=>zi(a)-zi(b));
-// Capas: el body va metido en el pantalón, la remera dentro del jardinero, las medias y el calzado salen por debajo de la botamanga, y el abrigo tapa las mangas
+// Capas (el calzado abierto deja ver la media entera): el body va metido en el pantalón, la remera dentro del jardinero, las medias y el calzado salen por debajo de la botamanga, y el abrigo tapa las mangas
 function capas(ids){const L=dressed(ids),has=(...t)=>L.find(g=>t.includes(g.t)),low=has('pan','sho'),pan=has('pan'),ent=has('ent'),abr=has('abr'),zap=has('zap');
  return L.map(g=>{const c=[],top=g.t==='bodyC'||g.t==='bodyL';
   if(top&&low&&(!g.o||low.o)){const y=318+(low.y||0);c.push(`M-50-50H450V${y}H266Q200 ${y+13} 134 ${y}H-50Z`)}
   if(top&&abr)c.push('M150 180H250V400H150Z');if(g.t==='ent'&&abr)c.push('M150 180H250V336H420V540H-20V336H150Z');
-  if((g.t==='med'||g.t==='zap')&&pan)c.push(`M-50 ${444+(pan.y||0)}H450V560H-50Z`);if(g.t==='med'&&zap)c.push(`M-50-50H450V${propia(zap)?alto(zap)+12:453}H-50Z`);if(g.t==='med'&&ent)c.push('M-50 468H450V560H-50Z');
+  if((g.t==='med'||g.t==='zap')&&pan)c.push(`M-50 ${444+(pan.y||0)}H450V560H-50Z`);if(g.t==='med'&&zap&&!zap.o)c.push(`M-50-50H450V${propia(zap)?alto(zap)+12:453}H-50Z`);if(g.t==='med'&&ent)c.push('M-50 468H450V560H-50Z');
   let h=art(g);for(const d of c){const u='c'+(uid++);h=`<clipPath id="${u}"><path d="${d}"/></clipPath><g clip-path="url(#${u})">${h}</g>`}return{g,h}})}
 const vestir=ids=>capas(ids).map(x=>x.h).join('');
