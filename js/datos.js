@@ -21,23 +21,30 @@ const aFila=g=>({nombre:limpio(g.n).slice(0,60)||TIPOS[g.tipo][0],tipo:g.tipo,ta
 
 // Fotos: cada archivo tiene nombre único, así que se baja una vez y queda en el teléfono
 const urls={};
-async function archivo(p){let c=null,r=null;try{c=await caches.open('inventario-fotos');r=await c.match('/f/'+p)}catch{}if(r)return r.blob();const b=await ok(sb.storage.from('fotos').download(p));try{await c?.put('/f/'+p,new Response(b))}catch{}return b}
+// Los enlaces temporales se piden todos juntos: cada foto baja con un solo pedido. Si el servidor frena o el enlace venció, reintenta de a poco
+let firmas={};
+async function firmar(l){firmas={};if(!l.length)return;try{const r=await ok(sb.storage.from('fotos').createSignedUrls(l,600));for(const x of r)if(x.signedUrl)firmas[x.path]=x.signedUrl}catch(e){console.warn(e)}}
+async function bajar(p){if(firmas[p])try{const r=await fetch(firmas[p]);if(r.ok)return await r.blob();if(r.status===429)await new Promise(z=>setTimeout(z,800+Math.random()*800))}catch{}
+ try{return await ok(sb.storage.from('fotos').download(p))}catch(e){if(!navigator.onLine)throw e;await new Promise(z=>setTimeout(z,1500));return ok(sb.storage.from('fotos').download(p))}}
+async function archivo(p){let c=null,r=null;try{c=await caches.open('inventario-fotos');r=await c.match('/f/'+p)}catch{}if(r)return r.blob();const b=await bajar(p);try{await c?.put('/f/'+p,new Response(b))}catch{}return b}
 const verFoto=async p=>urls[p]??=URL.createObjectURL(await archivo(p));
 async function subir(b){const p=`${hogar.id}/${crypto.randomUUID()}.${b.type.split('/')[1]}`;await ok(sb.storage.from('fotos').upload(p,b,{contentType:b.type}));try{await(await caches.open('inventario-fotos')).put('/f/'+p,new Response(b))}catch{}return p}
 const tirar=l=>{l=l.filter(Boolean);if(l.length){sb.storage.from('fotos').remove(l).catch(()=>{});caches.open('inventario-fotos').then(c=>l.forEach(p=>c.delete('/f/'+p))).catch(()=>{})}};
 // archivo guardado -> imagen lista para mostrar: recorte limpio (inventario), dibujo o foto calzada (vestidor)
 const VER=[['recorte','rec'],['dibujo','dib'],['foto','img']];
+// La foto calzada solo hace falta si no hay dibujo; los extras no van al vestidor
+const falta=(g,k,v)=>g[k]&&!g[v]&&!(k==='foto'&&(g.dibujo&&g.db||g.recorte&&isX(g)));
 let turno=0;
 async function cargar(){const n=++turno,[h,p,o,a]=await limite(Promise.all([ok(sb.from('hogares').select('id').single()),ok(sb.from('prendas').select('*').order('creado',{ascending:false})),ok(sb.from('outfits').select('id,prendas').order('creado')),ok(sb.from('ajustes').select('nacimiento').maybeSingle())]),2e4);
  if(n!==turno)return;hogar=h;D=p.map(deFila);looks=o.map(x=>({id:x.id,w:x.prendas}));ajustes=a||{nacimiento:null};
  for(const g of D)for(const[k,v]of VER)if(urls[g[k]])g[v]=urls[g[k]];todo();
- const f=D.flatMap(g=>VER.filter(([k,v])=>g[k]&&!g[v]).map(([k,v])=>[g,k,v]));let i=0,mal=0;await Promise.all(Array.from({length:6},async()=>{while(i<f.length&&n===turno){const[g,k,v]=f[i++];try{g[v]=await verFoto(g[k])}catch{mal++}if(i%12===0)todo()}}));if(n===turno&&f.length)todo();if(mal)decir('No pude bajar '+mal+(mal===1?' foto.':' fotos.'))}
+ const f=VER.flatMap(([k,v])=>D.filter(g=>falta(g,k,v)).map(g=>[g,k,v]));let i=0,mal=0;if(f.length){const c=await caches.open('inventario-fotos').catch(()=>null),ya=new Set((await c?.keys()||[]).map(r=>decodeURIComponent(new URL(r.url).pathname.slice(3))));await firmar(f.map(([g,k])=>g[k]).filter(p=>!ya.has(p)))}await Promise.all(Array.from({length:10},async()=>{while(i<f.length&&n===turno){const[g,k,v]=f[i++];try{g[v]=await verFoto(g[k])}catch{mal++}if(i%12===0)todo()}}));if(n===turno&&f.length)todo();if(mal)decir('No pude bajar '+mal+(mal===1?' foto.':' fotos.'))}
 
 // nuevas: {foto,original,mascara,recorte,dibujo} con los archivos que cambiaron
 async function guardarPrenda(g,nuevas={}){const k=Object.keys(nuevas).filter(x=>nuevas[x]),sub=[],viejas=[];
  try{const r=await Promise.allSettled(k.map(x=>subir(nuevas[x])));r.forEach((x,i)=>{if(x.status==='fulfilled'){sub.push(x.value);if(g[k[i]])viejas.push(g[k[i]]);g[k[i]]=x.value}});const f=r.find(x=>x.status==='rejected');if(f)throw f.reason;
   const q=g.id?sb.from('prendas').update(aFila(g)).eq('id',g.id):sb.from('prendas').insert(aFila(g)),d=deFila(await ok(q.select().single()));
-  for(const[k,v]of VER)if(d[k])d[v]=await verFoto(d[k]).catch(()=>null);const i=D.findIndex(x=>x.id===d.id);turno++;i<0?D.unshift(d):D[i]=d;tirar(viejas);return d}
+  for(const[k,v]of VER)if(falta(d,k,v))d[v]=await verFoto(d[k]).catch(()=>null);const i=D.findIndex(x=>x.id===d.id);turno++;i<0?D.unshift(d):D[i]=d;tirar(viejas);return d}
  catch(e){tirar(sub);throw e}}
 // Los archivos se borran aparte, cuando ya no se puede deshacer
 async function borrarPrenda(g){await ok(sb.from('prendas').delete().eq('id',g.id));turno++;D=D.filter(x=>x.id!==g.id)}

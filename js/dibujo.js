@@ -42,8 +42,10 @@ function art(g){
 
 // El cuerpo se afina debajo de la ropa y la cabeza se recorta detrás del sombrero, para que no asomen por los costados
 const alto=g=>+(/<image[^>]* y="([-\d.]+)"/.exec(art(g))?.[1]??0);
-function baby(L=[]){const has=(...t)=>L.find(g=>t.includes(g.t)),arriba=has('bodyC','bodyL','ent','abr'),largo=has('bodyL','ent','abr'),pierna=has('pan','ent'),bajo=has('pan','sho','ent')||L.find(g=>g.t.startsWith('body')&&(!g.img||g.tipo.startsWith('body'))),pie=has('zap','med','ent'),gorro=has('gor','som'),B=largo?26:34,P=pierna?34:44,fx=pie?25:29,cb='h'+(uid++);
- const corte=!gorro?'':gorro.t==='gor'?(gorro.img?'':'M-50 84H450V560H-50Z'):gorro.img?`M-50 ${104+gorro.y}H450V560H-50Z`:'M-50 122H78Q200 86 322 122H450V560H-50Z';
+// Con foto o dibujo propio, la prenda no usa la silueta
+const propia=g=>g.img||g.dib;
+function baby(L=[]){const has=(...t)=>L.find(g=>t.includes(g.t)),arriba=has('bodyC','bodyL','ent','abr'),largo=has('bodyL','ent','abr'),pierna=has('pan','ent'),bajo=has('pan','sho','ent')||L.find(g=>g.t.startsWith('body')&&(!propia(g)||g.tipo.startsWith('body'))),pie=has('zap','med','ent'),gorro=has('gor','som'),B=largo?26:34,P=pierna?34:44,fx=pie?25:29,cb='h'+(uid++);
+ const corte=!gorro?'':gorro.t==='gor'?(propia(gorro)?'':'M-50 84H450V560H-50Z'):propia(gorro)?`M-50 ${104+gorro.y}H450V560H-50Z`:'M-50 122H78Q200 86 322 122H450V560H-50Z';
  const s=SKIN,h=HAIR,limb=(p,w)=>`<path d="${p}" stroke="#3a1d2e" stroke-opacity=".35" stroke-width="${w+4}" stroke-linecap="round"/><path d="${p}" stroke="${s}" stroke-width="${w}" stroke-linecap="round"/>`;
  return `<ellipse cx="200" cy="494" rx="122" ry="13" fill="#0003"/>${limb('M158 235L96 304',B)}${limb('M242 235L304 304',B)}<circle cx="91" cy="311" r="19" fill="${s}"/><circle cx="309" cy="311" r="19" fill="${s}"/>
 ${limb('M172 350L159 455',P)}${limb('M228 350L241 455',P)}<ellipse cx="152" cy="472" rx="${fx}" ry="${pie?15:17}" fill="${s}"/><ellipse cx="248" cy="472" rx="${fx}" ry="${pie?15:17}" fill="${s}"/>
@@ -64,6 +66,6 @@ function capas(ids){const L=dressed(ids),has=(...t)=>L.find(g=>t.includes(g.t)),
  return L.map(g=>{const c=[],top=g.t==='bodyC'||g.t==='bodyL';
   if(top&&low&&!g.o){const y=318+(low.y||0);c.push(`M-50-50H450V${y}H266Q200 ${y+13} 134 ${y}H-50Z`)}
   if(top&&abr)c.push('M150 180H250V400H150Z');if(g.t==='ent'&&abr)c.push('M150 180H250V336H420V540H-20V336H150Z');
-  if((g.t==='med'||g.t==='zap')&&pan)c.push(`M-50 ${444+(pan.y||0)}H450V560H-50Z`);if(g.t==='med'&&zap)c.push(`M-50-50H450V${zap.img?alto(zap)+12:453}H-50Z`);if(g.t==='med'&&ent)c.push('M-50 468H450V560H-50Z');
+  if((g.t==='med'||g.t==='zap')&&pan)c.push(`M-50 ${444+(pan.y||0)}H450V560H-50Z`);if(g.t==='med'&&zap)c.push(`M-50-50H450V${propia(zap)?alto(zap)+12:453}H-50Z`);if(g.t==='med'&&ent)c.push('M-50 468H450V560H-50Z');
   let h=art(g);for(const d of c){const u='c'+(uid++);h=`<clipPath id="${u}"><path d="${d}"/></clipPath><g clip-path="url(#${u})">${h}</g>`}return{g,h}})}
 const vestir=ids=>capas(ids).map(x=>x.h).join('');
