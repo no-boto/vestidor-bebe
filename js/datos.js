@@ -35,10 +35,12 @@ const VER=[['recorte','rec'],['dibujo','dib'],['foto','img']];
 // La foto calzada solo hace falta si no hay dibujo; los extras no van al vestidor
 const falta=(g,k,v)=>g[k]&&!g[v]&&!(k==='foto'&&(g.dibujo&&g.db||g.recorte&&isX(g)));
 let turno=0;
+// Con el vestidor abierto bajan primero los dibujos; si no, las fotos del inventario
+const primero=f=>location.hash==='#vestidor'?Math.max(0,f.findIndex(x=>x[2]!=='rec')):0;
 async function cargar(){const n=++turno,[h,p,o,a]=await limite(Promise.all([ok(sb.from('hogares').select('id').single()),ok(sb.from('prendas').select('*').order('creado',{ascending:false})),ok(sb.from('outfits').select('id,prendas').order('creado')),ok(sb.from('ajustes').select('nacimiento').maybeSingle())]),2e4);
  if(n!==turno)return;hogar=h;D=p.map(deFila);looks=o.map(x=>({id:x.id,w:x.prendas}));ajustes=a||{nacimiento:null};
  for(const g of D)for(const[k,v]of VER)if(urls[g[k]])g[v]=urls[g[k]];todo();
- const f=VER.flatMap(([k,v])=>D.filter(g=>falta(g,k,v)).map(g=>[g,k,v]));let i=0,mal=0;if(f.length){const c=await caches.open('inventario-fotos').catch(()=>null),ya=new Set((await c?.keys()||[]).map(r=>decodeURIComponent(new URL(r.url).pathname.slice(3))));await firmar(f.map(([g,k])=>g[k]).filter(p=>!ya.has(p)))}await Promise.all(Array.from({length:10},async()=>{while(i<f.length&&n===turno){const[g,k,v]=f[i++];try{g[v]=await verFoto(g[k])}catch{mal++}if(i%12===0)todo()}}));if(n===turno&&f.length)todo();if(mal)decir('No pude bajar '+mal+(mal===1?' foto.':' fotos.'))}
+ const f=VER.flatMap(([k,v])=>D.filter(g=>falta(g,k,v)).map(g=>[g,k,v]));let i=0,mal=0;if(f.length){const c=await caches.open('inventario-fotos').catch(()=>null),ya=new Set((await c?.keys()||[]).map(r=>decodeURIComponent(new URL(r.url).pathname.slice(3))));await firmar(f.map(([g,k])=>g[k]).filter(p=>!ya.has(p)))}await Promise.all(Array.from({length:16},async()=>{while(f.length&&n===turno){const[g,k,v]=f.splice(primero(f),1)[0];i++;try{g[v]=await verFoto(g[k])}catch{mal++}if(i%12===0)todo()}}));if(n===turno&&i)todo();if(mal)decir('No pude bajar '+mal+(mal===1?' foto.':' fotos.'))}
 
 // nuevas: {foto,original,mascara,recorte,dibujo} con los archivos que cambiaron
 async function guardarPrenda(g,nuevas={}){const k=Object.keys(nuevas).filter(x=>nuevas[x]),sub=[],viejas=[];
