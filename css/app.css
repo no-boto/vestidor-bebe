@@ -123,3 +123,20 @@ main.vestidor{padding:0;overflow:hidden}#s-vestidor{height:100%;max-width:none;d
 #vjn{margin:18px 0 8px;overflow-wrap:anywhere}#vjt{display:grid;gap:8px}#vjt button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-align:left;font-weight:600;min-height:44px}#vjt span{overflow-wrap:anywhere}#vjv{width:100%;margin-top:12px}
 #cab{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}#sver{width:auto;max-width:136px;min-height:44px;margin:0 0 0 12px;font-weight:700;font-size:16px;text-overflow:ellipsis}@media(min-width:1000px){#cab{grid-template-columns:minmax(0,1fr);gap:10px}#sver{max-width:none;margin:0 16px}}
 #portalle{margin:26px 0 34px}#portalle[hidden]{display:none}
+/* Vistas del inventario: lista, galería y estantería de extras */
+#modos{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:12px}.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px}.seg[hidden]{display:none}.seg button{min-height:44px;padding:0 14px;border-radius:9px;font-weight:700;font-size:15px}.seg [aria-pressed=true]{background:var(--sel);color:var(--selt)}
+#vcomo{width:max-content;margin:10px auto 0}#vf>*{min-width:0}
+[data-v=estante] :is(.tools,#activos,.bar label){display:none}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px 14px}
+.tar{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:0;content-visibility:auto;contain-intrinsic-size:auto 230px}.tar .pic{position:relative;width:100%;height:auto;aspect-ratio:1/.92;padding:14px;border-radius:16px;margin-bottom:8px}.tar .pic>:is(img,svg){position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px)}
+.tar b{line-height:1.2;overflow-wrap:anywhere}.tar small{font-size:14px;color:var(--mut);margin-top:2px}.tar small.warn{color:var(--red);font-weight:600}
+.obj .oculto+i{right:auto;left:50%;translate:-50%;top:auto;bottom:4px;padding:3px 7px}:is(.tar,.obj) i{position:absolute;right:8px;top:8px;font-style:normal;font-weight:700;font-size:14px;line-height:1;padding:5px 8px;border-radius:8px;background:var(--card);color:var(--ink)}
+#pared{--fila:150px;border-radius:18px;overflow:hidden;background:repeating-linear-gradient(90deg,var(--wall) 0 26px,var(--wall2) 26px 52px)}
+#etipos{display:flex;gap:8px;overflow-x:auto;padding:14px;scrollbar-width:none}#etipos button{flex:none;min-height:44px;padding:0 14px;border-radius:11px;background:var(--card);font-weight:700;font-size:15px}#etipos [aria-pressed=true]{background:var(--sel);color:var(--selt)}#etipos :focus-visible{outline-offset:-4px}
+#pared h2{margin:6px 14px 0;font-size:17px;width:max-content;max-width:90%}
+.est{margin:0 14px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));grid-auto-rows:var(--fila);background:linear-gradient(transparent 128px,light-dark(#b9573a,#8a4630) 128px 141px,#4a1c0c40 141px 147px,transparent 147px) 0 0/100% var(--fila);border-radius:4px}
+.obj{position:relative;padding:14px 6px 22px;height:100%}.obj>:is(img,svg){width:100%;height:114px;object-fit:contain;object-position:50% 100%;display:block;transition:transform .15s ease-out}.obj:active>img{transform:scale(.96)}@media(hover:hover){.obj:hover>img{transform:translateY(-3px)}}
+#piso{height:46px;background:var(--floor);border-top:7px solid light-dark(#fff,#4d3560)}
+@media(max-width:700px){.gal{grid-template-columns:repeat(2,minmax(0,1fr))}.seg button{padding:0 10px;font-size:14px}}
+@media(min-width:701px){#etipos{flex-wrap:wrap}}@media(max-width:700px){#vf{height:min(34vh,320px)}}
+@media(max-width:374px){#modos .seg{flex:1}#modos .seg button{flex:1}}

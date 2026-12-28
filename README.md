@@ -25,7 +25,7 @@ Después de cambiar `css/`, `js/` o `lib/`, correr `./version.sh`: marca los arc
 | `js/datos.js` | Lectura y guardado en Supabase |
 | `js/foto.js` | Recorte y calce de fotos |
 | `js/vestidor.js` | Clima, reglas y vestidor |
-| `js/inventario.js` | Cuenta, resumen, listado y ficha |
+| `js/inventario.js` | Cuenta, resumen, listado, galería, estantería de extras y ficha |
 | `supabase/migrations/` | Tablas, permisos e invitaciones |
 | `lib/supabase.js` | Cliente de Supabase 2.120.0 |
 | `ia/silueta-*.bin` | Modelo de recorte de fondo, partido en dos (44 MB) |

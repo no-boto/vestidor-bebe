@@ -1,8 +1,8 @@
 // Datos: cuenta, prendas, outfits, ajustes y fotos en Supabase. La clave es pública; el acceso lo controlan las políticas de la base
 const sb=supabase.createClient('https://jmqtzqpqwqpwjpuoihnz.supabase.co','sb_publishable_Irp6A6XT1k07z5HTu-QriA_ZChx3q7K');
 const CATS=['Bodies','Remeras','Enteritos','Pantalones','Abrigos','Medias','Calzado','Gorros','Extras'];
-// tipo: [nombre, categoría, silueta]
-const TIPOS={bodyC:['Body manga corta','Bodies','bodyC'],bodyL:['Body manga larga','Bodies','bodyL'],remC:['Remera manga corta','Remeras','bodyC'],remL:['Remera manga larga','Remeras','bodyL'],ent:['Enterito','Enteritos','ent'],pan:['Pantalón','Pantalones','pan'],sho:['Short','Pantalones','sho'],abr:['Abrigo','Abrigos','abr'],med:['Medias','Medias','med'],zap:['Calzado','Calzado','zap'],gor:['Gorro','Gorros','gor'],som:['Sombrero','Gorros','som'],man:['Mantita','Extras','man'],toa:['Toalla','Extras','toa'],pel:['Peluche','Extras','pel'],jug:['Juguete','Extras','jug'],lib:['Libro','Extras','lib'],lac:['Lactancia','Extras','otro'],hig:['Higiene y baño','Extras','otro'],pas:['Paseo','Extras','otro'],equ:['Equipamiento','Extras','otro'],otro:['Otro','Extras','otro']};
+// tipo: [nombre, categoría, silueta, plural en la estantería]
+const TIPOS={bodyC:['Body manga corta','Bodies','bodyC'],bodyL:['Body manga larga','Bodies','bodyL'],remC:['Remera manga corta','Remeras','bodyC'],remL:['Remera manga larga','Remeras','bodyL'],ent:['Enterito','Enteritos','ent'],pan:['Pantalón','Pantalones','pan'],sho:['Short','Pantalones','sho'],abr:['Abrigo','Abrigos','abr'],med:['Medias','Medias','med'],zap:['Calzado','Calzado','zap'],gor:['Gorro','Gorros','gor'],som:['Sombrero','Gorros','som'],man:['Mantita','Extras','man','Mantitas'],mus:['Muselina o paño','Extras','man','Muselinas y paños'],toa:['Toalla','Extras','toa','Toallas'],bab:['Babero','Extras','otro','Baberos'],cam:['Ropa de cama','Extras','man','Ropa de cama'],pel:['Peluche','Extras','pel','Peluches'],jug:['Juguete','Extras','jug','Juguetes'],lib:['Libro','Extras','lib','Libros'],lac:['Lactancia','Extras','otro','Lactancia'],hig:['Higiene y baño','Extras','otro','Higiene y baño'],pas:['Paseo','Extras','otro','Paseo'],equ:['Equipamiento','Extras','otro','Equipamiento'],otro:['Otro','Extras','otro','Otros']};
 // Talles en meses [desde, hasta]. El calzado va por número y no se compara con la edad
 const TALLES={RN:[0,1],'0-3 meses':[0,3],'3-6 meses':[3,6],'6-9 meses':[6,9],'9-12 meses':[9,12],'12-18 meses':[12,18],'18-24 meses':[18,24],'2 años':[24,36],'3 años':[36,48]};
 const COLORES={Blanco:'#f7f3ea',Crudo:'#ecdcb9',Gris:'#b0b3b9',Negro:'#35313a',Rosa:'#f4b8b4',Rojo:'#d23c43',Coral:'#ee7358',Amarillo:'#f2c14e',Verde:'#5d8f6c',Celeste:'#a9d4ea',Azul:'#34609a',Violeta:'#9a7bb8','Marrón':'#a9774f'};
@@ -35,8 +35,8 @@ const VER=[['recorte','rec'],['dibujo','dib'],['foto','img']];
 // La foto calzada solo hace falta si no hay dibujo; los extras no van al vestidor
 const falta=(g,k,v)=>g[k]&&!g[v]&&!(k==='foto'&&(g.dibujo&&g.db||g.recorte&&isX(g)));
 let turno=0;
-// Con el vestidor abierto bajan primero los dibujos; si no, las fotos del inventario
-const primero=f=>location.hash==='#vestidor'?Math.max(0,f.findIndex(x=>x[2]!=='rec')):0;
+// Baja primero lo que se está viendo: los dibujos o las fotos
+const primero=f=>location.hash==='#vestidor'||como==='dibujo'?Math.max(0,f.findIndex(x=>x[2]!=='rec')):0;
 async function cargar(){const n=++turno,[h,p,o,a]=await limite(Promise.all([ok(sb.from('hogares').select('id').single()),ok(sb.from('prendas').select('*').order('creado',{ascending:false})),ok(sb.from('outfits').select('id,prendas').order('creado')),ok(sb.from('ajustes').select('nacimiento').maybeSingle())]),2e4);
  if(n!==turno)return;hogar=h;D=p.map(deFila);looks=o.map(x=>({id:x.id,w:x.prendas}));ajustes=a||{nacimiento:null};
  for(const g of D)for(const[k,v]of VER)if(urls[g[k]])g[v]=urls[g[k]];todo();

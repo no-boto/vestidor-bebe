@@ -39,34 +39,49 @@ const FIL=['fq','fc','ft','fo','fe'],sinTilde=t=>t.normalize('NFD').replace(/[\u
 // Orden de talles: por edad, después el calzado por número y al final lo que no tiene
 const nTalle=s=>{const i=Object.keys(TALLES).indexOf(s);return i>=0?i:s?100+(+s||0):999},porNombre=(a,b)=>a.n.localeCompare(b.n,'es'),ORDEN={Recientes:null,Talle:(a,b)=>nTalle(a.s)-nTalle(b.s)||CATS.indexOf(a.cat)-CATS.indexOf(b.cat)||porNombre(a,b),'Categoría':(a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat)||(isX(a)?TIPOS[a.tipo][0].localeCompare(TIPOS[b.tipo][0],'es'):0)||nTalle(a.s)-nTalle(b.s)||porNombre(a,b),Nombre:porNombre};
 const ropa=()=>conFoco(listar);let lista=[];
-function listar(){const q=sinTilde($('fq').value).split(/\s+/).filter(Boolean),c=$('fc').value,t=$('ft').value,o=$('fo').value,e=$('fe').value,L=D.filter(g=>(!q.length||(x=>q.every(w=>x.includes(w)))(sinTilde([g.n,g.s,g.col,g.lu,g.tela,g.cat,TIPOS[g.tipo][0],g.cj&&'conjunto '+g.cj].join(' '))))&&(!c||g.cat===c||g.cat==='Extras'&&TIPOS[g.tipo][0]===c)&&(!t||g.s===t)&&(!o||g.oc.includes(o))&&(!e||(e===TENGO?g.e!=='Para donar':g.e===e))),raro=g=>g.e==='En uso'&&chico(g);
+// Cómo se ve el inventario: lista, galería o estantería de extras; y en todas, con el dibujo o con la foto
+const guardado=(k,l)=>{try{const v=localStorage.getItem(k);if(l.includes(v))return v}catch{}return l[0]},recordar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+let vista=guardado('vista',['galeria','lista','estante']),como=guardado('como',['dibujo','foto']),estante='';
+function verComo(){for(const b of document.querySelectorAll('[data-vista]'))b.setAttribute('aria-pressed',b.dataset.vista===vista);for(const b of document.querySelectorAll('[data-como]'))b.setAttribute('aria-pressed',b.dataset.como===como);$('s-inventario').dataset.v=vista}
+const ponerVista=v=>{vista=v;recordar('vista',v);verComo();ropa()};
+document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.vista){ponerVista(d.vista);$('main').scrollTop=0}else if(d.como){como=d.como;recordar('como',como);verComo();todo()}else if('est'in d){estante=d.est;ropa()}});
+const boton=(g,c,h)=>`<button class="${c}"${c==='obj'?` title="${g.n}"`:''} data-ed="${g.id}">${h}</button>`;
+// Estantería: solo extras, agrupados por tipo y apoyados en estantes
+function estantes(){const T=Object.keys(TIPOS).filter(t=>D.some(g=>isX(g)&&g.tipo===t));if(!T.includes(estante))estante='';
+ const G=T.filter(t=>!estante||t===estante).map(t=>[t,D.filter(g=>g.tipo===t).sort(porNombre)]),L=G.flatMap(x=>x[1]);lista=L.map(g=>g.id);
+ $('cnt').textContent=`${pl(L.length,'extra','extras')}, ${pl(total(L),'unidad','unidades')}`;$('th').hidden=true;
+ const y=$('etipos')?.scrollLeft||0;$('list').innerHTML=L.length?`<div id="pared"><div id="etipos" role="group" aria-label="Tipo de extra">${['',...T].map(t=>`<button data-est="${t}" aria-pressed="${t===estante}">${t?TIPOS[t][3]:'Todo'}</button>`).join('')}</div>${G.map(([t,l])=>`<h2>${TIPOS[t][3]}</h2><div class="est">${l.map(g=>boton(g,'obj',`${mini(g)}<span class="oculto">${g.n}</span>${g.q>1?`<i>×${g.q}</i>`:''}`)).join('')}</div>`).join('')}<div id="piso"></div></div>`:'<p class="vacio">Todavía no hay extras. Tocá Agregar para cargar el primero.</p>';if($('etipos'))$('etipos').scrollLeft=y}
+function listar(){if(vista==='estante')return estantes();const q=sinTilde($('fq').value).split(/\s+/).filter(Boolean),c=$('fc').value,t=$('ft').value,o=$('fo').value,e=$('fe').value,L=D.filter(g=>(!q.length||(x=>q.every(w=>x.includes(w)))(sinTilde([g.n,g.s,g.col,g.lu,g.tela,g.cat,TIPOS[g.tipo][0],g.cj&&'conjunto '+g.cj].join(' '))))&&(!c||g.cat===c||g.cat==='Extras'&&TIPOS[g.tipo][0]===c)&&(!t||g.s===t)&&(!o||g.oc.includes(o))&&(!e||(e===TENGO?g.e!=='Para donar':g.e===e))),raro=g=>g.e==='En uso'&&chico(g);
  if(ORDEN[$('ford').value])L.sort(ORDEN[$('ford').value]);lista=L.map(g=>g.id);
  const ts=[...new Set(D.map(g=>g.s).filter(Boolean))].sort((a,b)=>(TALLES[a]?.[0]??99+ +a)-(TALLES[b]?.[0]??99+ +b)||a.localeCompare(b));$('ft').innerHTML=op(t&&!ts.includes(t)?[t,...ts]:ts,'Talle');$('ft').value=t;
- $('cnt').textContent=`${pl(L.length,'artículo','artículos')}, ${pl(total(L),'unidad','unidades')}`;$('chips').innerHTML=[['fc',c],['ft',t],['fo',o],['fe',e]].filter(x=>x[1]).map(([i,v])=>`<button data-q="${i}" aria-label="Quitar filtro ${esc(v)}">${esc(v)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`).join('');$('clr').hidden=!(q.length||c||t||o||e);$('activos').hidden=$('clr').hidden;const nf=[c,t,o,e].filter(Boolean).length;$('masf').textContent=nf?`Filtros (${nf})`:'Filtros';$('th').hidden=!L.length;
- $('list').innerHTML=L.map(g=>{const u=(isX(g)?TIPOS[g.tipo][0]:g.cat)+(g.lu?', '+esc(g.lu):'');return`<div class="r"><button class="pic" data-ed="${g.id}" tabindex="-1" aria-label="Ver ${g.n}">${mini(g)}</button><button class="nm" data-ed="${g.id}">${g.n}<small>${u}</small><small class="meta">${[tm(g.s),g.f].filter(Boolean).map(esc).join(', ')}${(g.s||g.f)&&(raro(g)||g.e!=='En uso')?', ':''}${raro(g)?'<span class="warn">quizás chica</span>':g.e==='En uso'?'':g.e.toLowerCase()}</small>${g.cj?`<small class="cj">Conjunto: ${esc(g.cj)}</small>`:''}</button><span class="c tag">${esc(tm(g.s))}</span><span class="c">${esc(g.tela)}</span><span class="c">${g.oc.join(', ')}</span><span class="c tag${raro(g)?' warn':''}">${raro(g)?'Quizás chica':g.e}</span><span class="q"><span class="oculto">Cantidad: </span>×${g.q}</span></div>`}).join('')||`<p class="vacio">${D.length?'Nada coincide con esos filtros.':'Todavía no hay nada. Tocá Agregar para cargar la primera prenda.'}</p>`}
+ $('cnt').textContent=`${pl(L.length,'artículo','artículos')}, ${pl(total(L),'unidad','unidades')}`;$('chips').innerHTML=[['fc',c],['ft',t],['fo',o],['fe',e]].filter(x=>x[1]).map(([i,v])=>`<button data-q="${i}" aria-label="Quitar filtro ${esc(v)}">${esc(v)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`).join('');$('clr').hidden=!(q.length||c||t||o||e);$('activos').hidden=$('clr').hidden;const nf=[c,t,o,e].filter(Boolean).length;$('masf').textContent=nf?`Filtros (${nf})`:'Filtros';$('th').hidden=!L.length||vista!=='lista';
+ const nada=`<p class="vacio">${D.length?'Nada coincide con esos filtros.':'Todavía no hay nada. Tocá Agregar para cargar la primera prenda.'}</p>`;
+ if(vista==='galeria'){$('list').innerHTML=L.length?`<div class="gal">${L.map(g=>boton(g,'tar',`<span class="pic">${mini(g)}${g.q>1?`<i>×${g.q}</i>`:''}</span><b>${g.n}</b><small>${esc([TIPOS[g.tipo][0],tm(g.s)].filter(Boolean).join(', '))}</small>${raro(g)?'<small class="warn">Quizás chica</small>':g.e==='En uso'?'':`<small>${g.e}</small>`}`)).join('')}</div>`:nada;return}
+ $('list').innerHTML=L.map(g=>{const u=(isX(g)?TIPOS[g.tipo][0]:g.cat)+(g.lu?', '+esc(g.lu):'');return`<div class="r"><button class="pic" data-ed="${g.id}" tabindex="-1" aria-label="Ver ${g.n}">${mini(g)}</button><button class="nm" data-ed="${g.id}">${g.n}<small>${u}</small><small class="meta">${[tm(g.s),g.f].filter(Boolean).map(esc).join(', ')}${(g.s||g.f)&&(raro(g)||g.e!=='En uso')?', ':''}${raro(g)?'<span class="warn">quizás chica</span>':g.e==='En uso'?'':g.e.toLowerCase()}</small>${g.cj?`<small class="cj">Conjunto: ${esc(g.cj)}</small>`:''}</button><span class="c tag">${esc(tm(g.s))}</span><span class="c">${esc(g.tela)}</span><span class="c">${g.oc.join(', ')}</span><span class="c tag${raro(g)?' warn':''}">${raro(g)?'Quizás chica':g.e}</span><span class="q"><span class="oculto">Cantidad: </span>×${g.q}</span></div>`}).join('')||nada}
 // Al filtrar desde abajo, vuelve al primer resultado
 for(const i of FIL)$(i).oninput=()=>{ropa();const m=$('main'),y=m.scrollTop+$('s-inventario').firstElementChild.getBoundingClientRect().bottom-m.getBoundingClientRect().top+18;if(m.scrollTop>y)m.scrollTop=y};$('chips').onclick=e=>{const b=e.target.closest('button');if(b){$(b.dataset.q).value='';ropa();($('chips').querySelector('button')||$('fq')).focus({preventScroll:true})}};
 $('ford').innerHTML=op(Object.keys(ORDEN));try{const o=localStorage.getItem('orden');if(o in ORDEN)$('ford').value=o}catch{}$('ford').onchange=()=>{try{localStorage.setItem('orden',$('ford').value)}catch{}ropa()};
 $('masf').onclick=()=>{const a=$('masf').getAttribute('aria-expanded')!=='true';$('masf').setAttribute('aria-expanded',a);document.querySelector('.tools').classList.toggle('abierto',a)};$('clr').onclick=()=>{for(const i of FIL)$(i).value='';ropa()};
 
 // Ficha
-// En el inventario se ve la foto real sin fondo; el dibujo y el calce son del vestidor
-const mini=g=>g.rec?`<img src="${g.rec}" alt="">`:thumb({...g,dib:null});
+// Dibujo o foto sin fondo, según lo elegido; si falta uno, se ve el otro
+const cual=g=>(como==='dibujo'&&g.dib&&g.db?g.dib:g.rec)||g.dib,mini=g=>cual(g)?`<img src="${cual(g)}" alt="" loading="lazy" decoding="async">`:thumb({...g,dib:null});
 // Card: es lo que se abre al tocar un artículo. Los campos aparecen recién al tocar Editar
 let fila=[],visto=null;
 const enFila=()=>fila.filter(i=>D.some(g=>g.id===i)),vecino=d=>{const L=enFila(),i=L.indexOf(visto);return i<0?null:L[i+d]||null};
 const enlaces=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.split('/')[2].replace(/^www\./,'')}</a>`);
 function tarjeta(){const g=D.find(x=>x.id===visto);if(!g)return $('vdlg').close();const L=enFila(),i=L.indexOf(visto),m=mini(g),img=$('vf').querySelector('img');
- if(!(g.rec&&img?.src===g.rec))$('vf').innerHTML=m;$('vn').textContent=g.n;
+ if(!(cual(g)&&img?.src===cual(g)))$('vf').innerHTML=m;$('vcomo').hidden=!(g.dibujo&&g.recorte);$('vn').textContent=g.n;
  $('vd').innerHTML=[['Tipo',TIPOS[g.tipo][0]],['Talle',g.s],['Cantidad',g.q],['Estado',g.e+(g.e==='En uso'&&chico(g)?', quizás chica':'')],['Dónde está',g.lu]].filter(x=>x[1]).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
  $('vt').innerHTML=enlaces(g.no||'');const J=conjuntoDe(g);$('vj').hidden=!J.length;if(J.length){$('vjn').textContent='Forma parte de un conjunto: '+g.cj;$('vjt').innerHTML=J.map(x=>`<button type="button" data-par="${x.id}"><span class="pic">${mini(x)}</span><span>${x.n}</span></button>`).join('');$('vjv').hidden=[g,...J].filter(x=>disponibles().includes(x)).length<2}$('pasos').hidden=i<0||L.length<2;$('nro').textContent=`${i+1} de ${L.length}`;$('ant').disabled=!vecino(-1);$('sig').disabled=!vecino(1)}
-function verFicha(id){visto=id;tarjeta();if(!$('vdlg').open)modal($('vdlg'));$('vdlg').scrollTop=0}
+// Al abrir una ficha, baja ya mismo su foto y su dibujo
+function verFicha(id){visto=id;tarjeta();const g=D.find(x=>x.id===id);for(const[k,v]of VER)if(g&&falta(g,k,v))verFoto(g[k]).then(u=>{g[v]=u;if(visto===id&&$('vdlg').open)tarjeta()}).catch(()=>{});if(!$('vdlg').open)modal($('vdlg'));$('vdlg').scrollTop=0}
 // Vestir juntas: cierra la card, y recién con el historial en su lugar pasa al vestidor
 $('vjt').onclick=e=>{const b=e.target.closest('button');if(b){verFicha(b.dataset.par);$('vn').focus({preventScroll:true})}};
 $('vjv').onclick=()=>{const g=D.find(x=>x.id===visto);if(!g)return;ponerJuntas([g,...conjuntoDe(g)]);const ir=()=>{location.hash='vestidor';document.querySelector('nav a[href="#vestidor"]').focus({preventScroll:true})};if(history.state?.capa)addEventListener('popstate',ir,{once:true});else ir();$('vdlg').close()};
 $('vno').onclick=()=>$('vdlg').close();$('vdlg').onclick=e=>{if(e.target===$('vdlg'))$('vdlg').close()};
 $('ved').onclick=()=>{const g=D.find(x=>x.id===visto);if(g){abrir(g);$('vdlg').close()}};
-$('vdlg').onclose=()=>{gesto=null;$('vc').style.transform='';if($('dlg').open)return;const n=$('list').querySelector(`.nm[data-ed="${visto}"]`);if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'})}};
+$('vdlg').onclose=()=>{gesto=null;$('vc').style.transform='';if($('dlg').open)return;const n=$('list').querySelector(`[data-ed="${visto}"]:not([tabindex])`);if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'})}};
 // Pasar al próximo o al anterior con los filtros y el orden del listado: con las flechas o con el dedo, hacia la derecha va al próximo
 const quieto=matchMedia('(prefers-reduced-motion:reduce)'),mover=(de,a,op)=>quieto.matches?Promise.resolve():$('vc').animate([{transform:`translateX(${de}px)`,opacity:op[0]},{transform:`translateX(${a}px)`,opacity:op[1]}],{duration:130,easing:'ease-out'}).finished.catch(()=>{});
 let pasando=false,gesto=null;
@@ -84,7 +99,8 @@ const chips=()=>conFoco(()=>{$('foc').innerHTML=OCAS.map(o=>`<button type="butto
 function tallesDe(v){const o=forma()==='zap'?Array.from({length:12},(_,i)=>String(i+14)):Object.keys(TALLES);$('ftalle').innerHTML=op(v&&!o.includes(v)?[...o,v]:o,'Sin indicar');$('ftalle').value=v||''}
 const hex=()=>COLORES[$('fcol').value]||'#d9cbe0';
 // Con otra foto u otra forma de prenda, el dibujo ya no corresponde
-const sirve=()=>!!cur?.dibujo&&!fotoNueva&&forma()===cur.t;
+// El dibujo de un extra no depende del calce: sigue valiendo con otra foto u otro tipo de extra
+const sirve=()=>!!cur?.dibujo&&(isX(cur)?EX.includes(forma()):!fotoNueva&&forma()===cur.t);
 // El mismo nombre escrito con otras mayúsculas o sin tilde es el mismo conjunto
 const conjuntos=()=>[...new Set(D.map(g=>g.cj).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),nombreConjunto=v=>{const n=limpio(v);return conjuntos().find(c=>sinTilde(c)===sinTilde(n))||n};
 function deFicha(){const t=forma(),x=EX.includes(t),con=!!cut;return{...(cur||{}),...(sirve()?{}:{dibujo:null,dib:null,db:null}),n:limpio($('fname').value)||TIPOS[$('ftipo').value][0],tipo:$('ftipo').value,t,s:x?'':$('ftalle').value,q:Math.max(1,Math.min(99,Math.round(+$('fcant').value)||1)),tela:$('ffab').value,f:$('ffab').value.toLowerCase(),oc:x?[]:ocs,ab:$('fab').value,e:$('fest').value,col:$('fcol').value,c:con?avg:hex(),p:$('fpat').value,d:parseInt((con?avg:hex()).slice(1),16)>0xb0b0b0?'#4d79b5':'#fff',lu:$('flu').value.trim(),no:$('fno2').value.trim(),cj:x?'':nombreConjunto($('fconj').value),img:cut,r:ratio,bx,k:x?100:+$('fsize').value,y:x?0:+$('fy').value,o:$('fout').checked,rot:+$('frot').value,pts:pts?{...pts}:cur?.pts||null,queda:cur&&cur.s===$('ftalle').value?cur.queda:null}}
@@ -158,7 +174,7 @@ function ver(){const h=location.hash.slice(1),v=VISTAS.includes(h)?h:'resumen';f
 addEventListener('hashchange',ver);
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,f=i=>D.find(g=>g.id===i);
  if('new'in d)abrir(null);else if('aj'in d)abrirAjustes();else if(d.ed){fila=[...lista];verFicha(d.ed)}
- else if(d.pt||d.c&&d.t){const t=d.pt||d.t;for(const i of FIL)$(i).value='';$('fc').value=d.c||'';$('fe').value=TENGO;$('ft').innerHTML=op([t],'Talle');$('ft').value=t;ropa();location.hash='inventario'}
+ else if(d.pt||d.c&&d.t){const t=d.pt||d.t;for(const i of FIL)$(i).value='';$('fc').value=d.c||'';$('fe').value=TENGO;$('ft').innerHTML=op([t],'Talle');$('ft').value=t;if(vista==='estante')ponerVista('galeria');else ropa();location.hash='inventario'}
  else if(d.chi)abrirChica(f(d.chi))});
 
 // Ropa que quizás quedó chica: qué hacer y con cuántas unidades
@@ -194,4 +210,5 @@ async function renovar(){try{const r=await fetch(location.pathname+location.sear
  if(!v||v===versiones(document)||sessionStorage.version===v||document.querySelector('dialog[open]')||$('toast').querySelector('button')||location.hash==='#vestidor')return;sessionStorage.version=v;location.reload()}catch{}}
 $('ftipo').innerHTML=CATS.map(c=>`<optgroup label="${c}">${Object.keys(TIPOS).filter(k=>TIPOS[k][1]===c).map(k=>`<option value="${k}">${TIPOS[k][0]}</option>`).join('')}</optgroup>`).join('');
 $('fc').innerHTML=op(CATS,'Categoría')+`<optgroup label="Tipo de extra">${op(Object.values(TIPOS).filter(t=>t[1]==='Extras').map(t=>t[0]))}</optgroup>`;$('ft').innerHTML=op([],'Talle');$('fo').innerHTML=op(OCAS,'Ocasión');$('fe').innerHTML=op([TENGO,...EST],'Estado');$('ffab').innerHTML=op(TELAS,'Sin indicar');$('fest').innerHTML=op(EST);$('fcol').innerHTML=op([...Object.keys(COLORES),'Varios'],'Sin indicar');
+verComo();
 sb.auth.onAuthStateChange((ev,s)=>setTimeout(()=>entrar(s),0));
